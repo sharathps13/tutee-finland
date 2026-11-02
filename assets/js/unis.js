@@ -14,7 +14,7 @@
   var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
   var reduceMotion = mq('(prefers-reduced-motion: reduce)');
   var SL = window.TCShortlist;
-  var APPLY_URL = './index.html#contact';
+  var APPLY_URL = './#contact';
   var all = (window.FI_UNIVERSITIES || []).slice();
 
   function esc(s) {
@@ -30,6 +30,24 @@
   function fieldsOf(u) { return String(u.fields || u.programs || '').split(/\s*[|,]\s*/).filter(Boolean); }
   function isUas(u) { return /applied/i.test(u.type || ''); }
   function progsOf(u) { return (window.FI_PROGRAMMES || {})[u.id] || []; }
+  /* The 1,295 programme listings (programmes-data.js, ~400 KB) are not in the
+     page's script tags: they load once the institution cards have rendered,
+     so they never hold up the first paint. Tutee AI shares the same request
+     (TC_loadProgrammes). Callbacks run once the data is in. */
+  var progsReady = null, progsWaiting = [];
+  function loadProgrammes() {
+    if (progsReady) return progsReady;
+    progsReady = new Promise(function (res) {
+      if (window.FI_PROGRAMMES) { res(); return; }
+      var s = document.createElement('script');
+      s.src = './assets/js/programmes-data.js'; s.async = true;
+      s.onload = s.onerror = function () { res(); };
+      document.head.appendChild(s);
+    }).then(function () { progsWaiting.forEach(function (fn) { fn(); }); progsWaiting = []; });
+    return progsReady;
+  }
+  function onProgrammes(fn) { if (window.FI_PROGRAMMES && progsReady) fn(); else progsWaiting.push(fn); }
+  window.TC_loadProgrammes = loadProgrammes;
   function byId(id) { return all.filter(function (u) { return u.id === id; })[0]; }
   function initials(name) {
     return String(name).replace(/\(.*?\)/g, '').split(/\s+/).filter(function (w) { return /^[A-ZÅÄÖ]/.test(w); })
@@ -176,10 +194,19 @@
   /* ------------------------------------------------------------------ *
    * Directory
    * ------------------------------------------------------------------ */
-  function cardHtml(u, i) {
-    var city = cityOf(u), on = SL && SL.has(u.id), f = fieldsOf(u), progs = progsOf(u), seen = {};
+  /* The card's three numbers; redrawn in place once the programmes load. */
+  function numsHtml(u) {
+    var f = fieldsOf(u), progs = progsOf(u), seen = {};
     progs.forEach(function (p) { if (p.city) seen[p.city] = 1; });
     var nCities = Object.keys(seen).length || 1;
+    return '<dl class="uc__nums">' +
+          '<div><dt>Courses in English</dt><dd>' + (progs.length || '&ndash;') + '</dd></div>' +
+          '<div><dt>Study fields</dt><dd>' + f.length + '</dd></div>' +
+          '<div><dt>' + (nCities === 1 ? 'Campus city' : 'Campus cities') + '</dt><dd>' + nCities + '</dd></div>' +
+        '</dl>';
+  }
+  function cardHtml(u, i) {
+    var city = cityOf(u), on = SL && SL.has(u.id), f = fieldsOf(u);
     return '<article class="uc" style="--i:' + i + ';--cue:' + (i % 6) + '">' +
       '<button class="uc__open" type="button" data-open-uni="' + esc(u.id) + '" aria-label="' + esc(u.name) + ': view details and courses"></button>' +
       '<div class="ph" style="--ph-bg:' + tint(city) + '">' +
@@ -192,11 +219,7 @@
       '</div>' +
       '<div class="uc__body">' +
         '<h3>' + esc(u.name) + '</h3>' +
-        '<dl class="uc__nums">' +
-          '<div><dt>Courses in English</dt><dd>' + (progs.length || '&ndash;') + '</dd></div>' +
-          '<div><dt>Study fields</dt><dd>' + f.length + '</dd></div>' +
-          '<div><dt>' + (nCities === 1 ? 'Campus city' : 'Campus cities') + '</dt><dd>' + nCities + '</dd></div>' +
-        '</dl>' +
+        numsHtml(u) +
         '<div class="uc__fields">' + f.slice(0, 3).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') +
           (f.length > 3 ? '<span class="uc__more">+' + (f.length - 3) + '</span>' : '') + '</div>' +
         '<span class="uc__foot">View details &amp; courses' + ICON.arrow + '</span>' +
@@ -278,7 +301,8 @@
       var uas = all.filter(isUas).length, progs = 0;
       all.forEach(function (u) { progs += progsOf(u).length; });
       var set = function (k, v) { $$('[data-stat="' + k + '"]').forEach(function (el) { el.textContent = v; }); };
-      set('all', all.length); set('uni', all.length - uas); set('uas', uas); set('progs', num(progs));
+      set('all', all.length); set('uni', all.length - uas); set('uas', uas);
+      if (window.FI_PROGRAMMES) set('progs', num(progs));   // the page's own figure stands until the data is in
     }
     function fillFacets() {
       var fields = {}, cities = {};
@@ -443,10 +467,33 @@
       var o = e.target.closest && e.target.closest('[data-open-uni]');
       if (o) openUni(o.getAttribute('data-open-uni'));
     });
+    // The static A-Z index under the cards opens the same popup (a plain
+    // link without JS, or with a modifier key for a new tab).
+    var azIndex = $('.dir-index');
+    if (azIndex) azIndex.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[data-open-uni]');
+      if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      openUni(a.getAttribute('data-open-uni'));
+    });
 
     fillFacets();
     stats();
     render();
+
+    // Programmes arrive after the first paint: fill in the card numbers and
+    // the total without re-animating the grid; a search already typed (or
+    // carried in ?q=) is re-run so it can match course names too.
+    onProgrammes(function () {
+      all.forEach(function (u) { u.__hay = undefined; });
+      stats();
+      if (state.q) { render(); return; }
+      $$('.uc', grid).forEach(function (card) {
+        var o = $('[data-open-uni]', card), u = o && byId(o.getAttribute('data-open-uni')), dl = $('.uc__nums', card);
+        if (u && dl) dl.outerHTML = numsHtml(u);
+      });
+    });
+    requestAnimationFrame(function () { setTimeout(loadProgrammes, 0); });
   }
 
   /* ------------------------------------------------------------------ *
@@ -479,7 +526,9 @@
     });
     var list = $('[data-um-list]', um);
     $('[data-um-count]', um).textContent = progs.length ? rows.length + ' of ' + progs.length : '';
-    if (!progs.length) {
+    if (!window.FI_PROGRAMMES) {
+      list.innerHTML = '<p class="um__empty">Loading courses…</p>';
+    } else if (!progs.length) {
       list.innerHTML = '<p class="um__empty">Studyinfo lists no English-taught course for this institution right now. Our counsellors can check current intakes with you.</p>';
     } else if (!rows.length) {
       list.innerHTML = '<p class="um__empty">No courses match those filters.</p>';
@@ -649,6 +698,8 @@
       if (id && byId(id)) openUni(id, true); else closeUni(true);
     });
     if (SL) SL.onChange(syncModalHeart);
+    // A popup opened before the programmes arrived is filled in once they do.
+    onProgrammes(function () { if (current && modalOpen()) fillModal(current); });
 
     var start = new URLSearchParams(location.search).get('open');
     if (start && byId(start)) {

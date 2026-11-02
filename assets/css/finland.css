@@ -786,6 +786,10 @@ main { overflow-x: clip; }
 .hp__step[data-hp-step="0"] > * { animation: fadeUp 1s var(--ease) backwards; }
 .hp__step[data-hp-step="0"] > :nth-child(2) { animation-delay: .25s; }
 .hp__step[data-hp-step="0"] > :nth-child(3) { animation-delay: .4s; }
+.hp__step[data-hp-step="0"] > :nth-child(4) { animation-delay: .55s; }
+/* The H1 carries the search phrase as the opening step's kicker (same look as
+   the later steps' kickers); the big slogan below it is a styled <p>. */
+.hp__kw { line-height: 1.4; }
 
 .hp__foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; animation: fadeUp 1s var(--ease) backwards .6s; }
 .hp__rail { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1454,6 +1458,10 @@ main { overflow-x: clip; }
 .ft__chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ft__chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink-2); background: #fff; border: 1px solid var(--line); }
 .ft__chip.is-on { color: #fff; background: var(--fi-blue); border-color: var(--fi-blue); box-shadow: 0 8px 18px -10px rgba(0,53,128,.8); }
+/* The six Tutee Connect destination sites are real links (the rest stay labels). */
+a.ft__chip { transition: color .2s, border-color .2s; }
+.ft__chips a.ft__chip:hover { color: var(--fi-blue); border-color: var(--fi-blue-2); }
+.ft__chips a.ft__chip.is-on:hover { color: #fff; border-color: var(--fi-blue); }
 .ft__talk { display: grid; gap: 12px; }
 .ft__talk a { display: flex; align-items: center; gap: 12px; }
 .ft__ico { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; color: var(--fi-blue); background: #fff; border: 1px solid var(--line); transition: background .2s, color .2s; }
@@ -2772,3 +2780,14 @@ main { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .rx, .rx__w, .rx__p, .rx__tc, .rx__tags, .rx__step { transition: none !important; }
 }
+
+/* "Where do you live?" groups (India / United Arab Emirates) in the custom dropdown. */
+.dd__group { padding: 10px 10px 4px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+/* Source and policy links inside body copy: visibly links (the global reset
+   strips colour and underline from <a>). */
+.rx__p a, .acc__a a, .note a { color: var(--fi-blue); text-decoration: underline; text-underline-offset: 2px; }
+.fv__text a, .lf__consent a, .lf__offices a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.fg__src { margin-top: 12px; }
+.ft__offices { align-items: flex-start; line-height: 1.5; }
+.ft__offices .ico { flex: none; margin-top: 3px; }

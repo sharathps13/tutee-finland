@@ -53,6 +53,8 @@
       if (list.length >= MAX) return false;
       list.push({ id: item.id, name: item.name, city: item.city || '' });
       write(list);
+      // Analytics event via analytics.js (no personal data; country is added there).
+      if (window.tcTrack) window.tcTrack('shortlist_add', { count: list.length, institution: item.id });
       return true;
     },
     remove: function (id) { write(read().filter(function (x) { return x.id !== id; })); },

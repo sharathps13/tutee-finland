@@ -148,6 +148,17 @@
 .ux-cta .h2 { margin-top: 10px; }
 .ux-cta .lead { margin-top: 10px; color: var(--muted); }
 @media (min-width: 860px) { .ux-cta { grid-template-columns: 1fr auto; } }
+/* Static A-Z index of every institution (scripts/build-static-html.js): the
+   crawlable, no-JS list behind the cards; each link opens the popup. */
+.dir-index { margin-top: clamp(36px, 5vw, 56px); }
+.dir-index__h { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.dir-index__sub { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.dir-index__list { margin-top: 14px; columns: 3 260px; column-gap: 28px; }
+.dir-index__list li { break-inside: avoid; }
+.dir-index__list a { display: grid; gap: 1px; padding: 9px 0; border-bottom: 1px solid var(--line); transition: color .2s; }
+.dir-index__list b { font-size: 14.5px; font-weight: 700; line-height: 1.35; color: var(--ink); transition: color .2s; }
+.dir-index__list span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.dir-index__list a:hover b { color: var(--fi-blue); }
 .dir-note { margin-top: 28px; font-size: 13px; color: var(--muted); max-width: 90ch; line-height: 1.6; }
 .dir-note a { color: var(--fi-blue); font-weight: 700; }
 

@@ -2,5 +2,5 @@
    university's popup on the directory page. */
 (function () {
   var id = new URLSearchParams(location.search).get('id');
-  location.replace('./universities.html' + (id ? '?open=' + encodeURIComponent(id) : ''));
+  location.replace('./universities' + (id ? '?open=' + encodeURIComponent(id) : ''));
 })();

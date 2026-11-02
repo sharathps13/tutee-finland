@@ -43,6 +43,13 @@
   function enquiryPage() {
     try { return location.host + location.pathname; } catch (e) { return ''; }
   }
+  /* Analytics events go through analytics.js (window.tcTrack), which adds the
+     country, keeps GA4 off until an ID and consent exist, and itself fires
+     page_view, form_start, whatsapp_click and phone_click.
+     Never pass personal data (name, email, phone) in params. */
+  function track(event, params) {
+    if (window.tcTrack) window.tcTrack(event, params || {});
+  }
   /* Run fn once when el comes within `margin` of the viewport (and is
      actually displayed), so photos load just before they're needed. */
   function whenNear(el, fn, margin) {
@@ -1375,8 +1382,10 @@
   /* ------------------------------------------------------------------ *
    * Services on phones — a deck of swipeable service cards (photo, phase,
    * story, key points, request button) with an icon strip that tracks and
-   * jumps the deck. Built from FI_SERVICES; CSS shows it only on phones,
-   * where it replaces the dial.
+   * jumps the deck. The cards are static HTML in index.html (written from
+   * FI_SERVICES by scripts/build-static-html.js) so they are crawlable;
+   * this only adds behaviour, and builds them itself only if that markup
+   * is missing. CSS shows the deck only on phones, where it replaces the dial.
    * ------------------------------------------------------------------ */
   function initServiceDeck() {
     var services = window.FI_SERVICES || [], orb = $('[data-orb]');
@@ -1386,28 +1395,31 @@
     var photos = $$('[data-orb-bg]', orb).map(function (img) { return img.getAttribute('src') || img.getAttribute('data-src') || ''; });
     function pad(n) { return ('0' + n).slice(-2); }
     function short(t) { return String(t).replace(/^(Assistance for|Assistance with)\s+/i, '').replace(/\s*&amp;.*$/, '').split(/\s+/).slice(0, 2).join(' '); }
-    var deck = document.createElement('div');
-    deck.className = 'sdk';
-    deck.innerHTML =
-      '<div class="sdk__chips" role="tablist" aria-label="Services">' + services.map(function (s, i) {
-        return '<button type="button" class="sdk__chip' + (i ? '' : ' is-on') + '" role="tab" aria-selected="' + (i ? 'false' : 'true') + '" data-sdk-chip="' + i + '">' +
-          '<span class="sdk__chipico">' + s.icon + '</span><span>' + escapeHtml(short(s.title)) + '</span></button>';
-      }).join('') + '</div>' +
-      '<div class="sdk__deck" data-sdk-deck>' + services.map(function (s, i) {
-        var ph = PHASES[i] || 'plan', first = SERVICE_SUMMARY[i] || String(s.desc || '').split(/\n\s*\n/)[0];
-        return '<article class="sdk__card" data-sdk-card="' + i + '" aria-label="' + escapeHtml(s.title) + '">' +
-          '<div class="sdk__photo"><img src="' + photos[i] + '" alt="" loading="lazy" decoding="async">' +
-            '<span class="sdk__num">' + pad(i + 1) + '<small>/' + pad(services.length) + '</small></span>' +
-            '<span class="orb__phase sdk__phase" data-phase="' + ph + '">' + PHASE_NAMES[ph] + '</span>' +
-            '<span class="sdk__ico">' + s.icon + '</span></div>' +
-          '<div class="sdk__body"><h3>' + escapeHtml(s.title) + '</h3><p class="sdk__tag">' + escapeHtml(s.tagline || '') + '</p>' +
-            '<p class="sdk__desc">' + escapeHtml(first) + '</p>' +
-            '<ul class="sdk__points">' + (s.points || []).map(function (p) { return '<li><svg class="ico ico-sm"><use href="#i-check"/></svg>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>' +
-            '<a class="btn btn-primary btn-sm sdk__cta" href="#contact" data-sdk-cta="' + i + '">Request this service<svg class="ico ico-sm ico-arrow"><use href="#i-arrow"/></svg></a>' +
-          '</div></article>';
-      }).join('') + '</div>' +
-      '<p class="sdk__hint"><span>Swipe the cards or tap a service</span><b data-sdk-count>01 / ' + pad(services.length) + '</b></p>';
-    orb.parentNode.insertBefore(deck, orb.nextSibling);
+    var deck = $('[data-sdk]', orb.parentNode);
+    if (!deck) {
+      deck = document.createElement('div');
+      deck.className = 'sdk';
+      deck.innerHTML =
+        '<div class="sdk__chips" role="tablist" aria-label="Services">' + services.map(function (s, i) {
+          return '<button type="button" class="sdk__chip' + (i ? '' : ' is-on') + '" role="tab" aria-selected="' + (i ? 'false' : 'true') + '" data-sdk-chip="' + i + '">' +
+            '<span class="sdk__chipico">' + s.icon + '</span><span>' + escapeHtml(short(s.title)) + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="sdk__deck" data-sdk-deck>' + services.map(function (s, i) {
+          var ph = PHASES[i] || 'plan', first = SERVICE_SUMMARY[i] || String(s.desc || '').split(/\n\s*\n/)[0];
+          return '<article class="sdk__card" data-sdk-card="' + i + '" aria-label="' + escapeHtml(s.title) + '">' +
+            '<div class="sdk__photo"><img src="' + photos[i] + '" alt="" loading="lazy" decoding="async">' +
+              '<span class="sdk__num">' + pad(i + 1) + '<small>/' + pad(services.length) + '</small></span>' +
+              '<span class="orb__phase sdk__phase" data-phase="' + ph + '">' + PHASE_NAMES[ph] + '</span>' +
+              '<span class="sdk__ico">' + s.icon + '</span></div>' +
+            '<div class="sdk__body"><h3>' + escapeHtml(s.title) + '</h3><p class="sdk__tag">' + escapeHtml(s.tagline || '') + '</p>' +
+              '<p class="sdk__desc">' + escapeHtml(first) + '</p>' +
+              '<ul class="sdk__points">' + (s.points || []).map(function (p) { return '<li><svg class="ico ico-sm"><use href="#i-check"/></svg>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>' +
+              '<a class="btn btn-primary btn-sm sdk__cta" href="#contact" data-sdk-cta="' + i + '">Request this service<svg class="ico ico-sm ico-arrow"><use href="#i-arrow"/></svg></a>' +
+            '</div></article>';
+        }).join('') + '</div>' +
+        '<p class="sdk__hint"><span>Swipe the cards or tap a service</span><b data-sdk-count>01 / ' + pad(services.length) + '</b></p>';
+      orb.parentNode.insertBefore(deck, orb.nextSibling);
+    }
 
     var track = $('[data-sdk-deck]', deck), cards = $$('[data-sdk-card]', deck), chips = $$('[data-sdk-chip]', deck), count = $('[data-sdk-count]', deck), cur = 0;
     var strip = $('.sdk__chips', deck);
@@ -1614,7 +1626,7 @@
       set('[data-pc-where]', u.where.replace('&amp;', '&') + ', ' + u.region.replace('&amp;', '&'));
       set('[data-pc-kind]', u.uas ? 'University of applied sciences' : 'University');
       set('[data-pc-note]', u.name + ' is ranked #' + (u.i + 1) + ' in Finland. Its broad strengths:');
-      $('[data-pc-link]', root).setAttribute('href', './universities.html?open=' + encodeURIComponent(u.id));
+      $('[data-pc-link]', root).setAttribute('href', './universities?open=' + encodeURIComponent(u.id));
       $('[data-pc-snap]', root).setAttribute('src', u.img);
       set('[data-pc-snapcap]', u.big);
       $('[data-pc-mini]', root).style.backgroundImage = 'url(' + u.img + ')';
@@ -2041,7 +2053,7 @@
       if (f.country_code && f.country_code.value === '+91') return /^[6-9]\d{9}$/.test(d) ? '' : 'Indian mobile numbers have 10 digits and start with 6, 7, 8 or 9.';
       return /^\d{7,15}$/.test(d) ? '' : 'Phone numbers have 7 to 15 digits.';
     },
-    state: function (f) { return f.state && !f.state.value ? 'Please select your state.' : ''; }
+    state: function (f) { return f.state && !f.state.value ? 'Please tell us where you live.' : ''; }
   };
   function fieldRow(input) { return input.closest('.phone') || input.closest('.lf__duo') || input.closest('.field') || input; }
   function showFieldError(form, name, msg) {
@@ -2158,6 +2170,16 @@
       var sent = leadDone();
       if (sent) showLeadDone(form, sent, false);
 
+      // "Where do you live?": a +971 number lifts the UAE group to the top of
+      // the list (nothing is pre-selected; the choice stays required).
+      var cc = form.elements.country_code, st = form.elements.state;
+      var uae = st && $('optgroup[data-uae]', st);
+      if (cc && uae) cc.addEventListener('change', function () {
+        var india = $('optgroup:not([data-uae])', st);
+        if (cc.value === '+971') { if (st.firstElementChild.nextElementSibling !== uae) st.insertBefore(uae, india); }
+        else if (india && india.nextElementSibling !== uae) st.insertBefore(uae, india.nextElementSibling);
+      });
+
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         status('idle');
@@ -2193,6 +2215,7 @@
               if (btn) { var r = btn.getBoundingClientRect(); fx.confetti(r.left + r.width / 2, r.top, 120); }
               var d = { name: data.name, call_time: data.call_time || '', at: Date.now() };
               try { localStorage.setItem(LEAD_DONE_KEY, JSON.stringify(d)); } catch (err) { /* private mode */ }
+              track('generate_lead', { form_location: data.form_location || '', lead_id: res.lead_id || '' });
               form.dispatchEvent(new CustomEvent('tc:lead-sent'));
               showLeadDone(form, d, true);
               var doneBox = $('[data-lf-done]', form.closest('.lf__card'));
@@ -2240,7 +2263,7 @@
       bars.forEach(function (b, k) { b.classList.toggle('is-on', k <= i); });
       if (focus) { var first = $('input:not([type=hidden]), select', steps[i]); if (first) first.focus({ preventScroll: true }); }
     }
-    var choices = $('.lf__choices', root), levelErr = null;
+    var choices = $('.lf__choices', root), levelErr = null, reachedStep2 = false;
     function levelError(on) {
       if (!levelErr) {
         levelErr = document.createElement('p');
@@ -2254,6 +2277,7 @@
     $$('input[name="study_level"]', form).forEach(function (r) { r.addEventListener('change', function () { levelError(false); }); });
     $('[data-lf-next]', root).addEventListener('click', function () {
       if (!$('input[name="study_level"]:checked', form)) { levelError(true); return; }
+      if (!reachedStep2) { reachedStep2 = true; track('form_step_2', { form_location: form.elements.form_location.value }); }
       go(1, true);
     });
     $('[data-lf-back]', root).addEventListener('click', function () { go(0, true); });
@@ -2440,11 +2464,15 @@
       }
     }
     function build() {
-      var q = search ? search.value.trim().toLowerCase() : '';
+      var q = search ? search.value.trim().toLowerCase() : '', group = null;
       list.innerHTML = Array.prototype.map.call(sel.options, function (o, i) {
         var p = parts(o);
         if (q && (p.name + ' ' + p.sub + ' ' + (p.iso || '') + ' ' + o.textContent).toLowerCase().indexOf(q) < 0) return '';
-        return '<li role="option" data-i="' + i + '" aria-selected="' + (i === sel.selectedIndex) + '">' + p.lead +
+        // <optgroup> labels ("India", "United Arab Emirates") become unselectable headings.
+        var g = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode : null, head = '';
+        if (g && g !== group) head = '<li class="dd__group" role="presentation">' + escapeHtml(g.label) + '</li>';
+        group = g;
+        return head + '<li role="option" data-i="' + i + '" aria-selected="' + (i === sel.selectedIndex) + '">' + p.lead +
           '<span class="dd__name">' + escapeHtml(p.name) + '</span>' + (p.sub ? '<span class="dd__sub">' + escapeHtml(p.sub) + '</span>' : '') +
           '<svg class="ico ico-sm dd__tick" aria-hidden="true"><use href="#i-check"/></svg></li>';
       }).join('') || '<li class="dd__empty">No matches</li>';
@@ -2525,7 +2553,7 @@
       box.hidden = !items.length;
       var list = $('[data-sl-chip-list]', box);
       if (list) list.innerHTML = items.map(function (x) {
-        return '<span class="slchip"><a href="./universities.html?open=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">' + escapeHtml(x.name) + '</a>' +
+        return '<span class="slchip"><a href="./universities?open=' + encodeURIComponent(x.id) + '">' + escapeHtml(x.name) + '</a>' +
           '<button type="button" aria-label="Remove ' + escapeHtml(x.name) + '" data-chip-remove="' + escapeHtml(x.id) + '"><svg class="ico ico-sm"><use href="#i-x"/></svg></button></span>';
       }).join('');
     });
@@ -2558,17 +2586,17 @@
   function cannedReply(text) {
     var q = text.toLowerCase();
     if (/visa|permit|migri|enter finland|interview|refus/.test(q))
-      return 'Finland issues a **residence permit for studies**, not a student visa — and a degree student at a higher education institution gets a **continuous A permit for the whole length of the studies**. You apply on **Enter Finland**, show that you have **the funds Migri requires**, take out insurance and identify yourself at a Finnish mission. Ask for the **D visa** in the same application and you can fly before the card arrives. There is **no credibility interview**. Tutee Connect boasts a **99% Finnish permit success rate** on rigorous documentation support.';
+      return 'Finland grants a **student residence permit**, which can be granted for the **full length of your studies**. You apply through **Enter Finland**, show that you have **enough funds** for your studies and living costs, hold valid insurance and verify your identity at a **Finnish embassy or consulate** (source: Study in Finland, studyinfinland.fi). Your counsellor confirms Migri\'s current requirements and helps you prepare a complete application.';
     if (/scholarship|fund|financial|aid|bursar/.test(q))
-      return 'Finland funds international students well. The **Finland Scholarship** covers **100% of the first year’s tuition plus a relocation grant** for non-EU/EEA master’s entrants at participating institutions, most universities award **50–100% tuition-fee scholarships** in the admission decision, and **doctoral study carries no tuition fee at all**. We analyse your academic profile and help you apply where you have the highest chance of securing funding.';
+      return 'Scholarships in Finland come from **individual universities**, not the government: there are **no governmental scholarships** for bachelor’s or master’s studies. University scholarships are competitive and cover **tuition partially or wholly**, never living costs, and **doctoral programmes charge no tuition fee** (source: Study in Finland, studyinfinland.fi). We look at your profile and help you apply where a scholarship is realistic.';
     if (/cost|fee|tuition|money|expense|budget|loan/.test(q))
-      return 'Tuition depends on the institution and programme, and **doctoral study is free of tuition**. Migri also asks you to show that you can cover your living costs. Your counsellor builds an exact budget with you, and we help with **non-collateral education loans**, the **Finland Scholarship** and part-time work.';
+      return 'Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor’s and master’s programmes; **doctoral programmes charge no tuition fee**. For the permit you must also show enough funds for your studies and living costs (source: Study in Finland, studyinfinland.fi). Your counsellor builds a personal budget with you in INR or AED, and we help with **education loans**, **university scholarships** and part-time work.';
     if (/job|work|earn|part.?time|job.?search|permanent residence/.test(q))
-      return "Absolutely! A Finnish study permit lets you work an **average of 30 hours a week** in any field, with **no separate work permit** — and the average is taken **across the calendar year**, so you can work full time over the summer. After graduating you can take a **permit to look for work or start a business for up to two years**, and a **Finnish degree removes the period-of-residence requirement for permanent residence** once your Finnish or Swedish is good enough.";
+      return "Yes. With a student residence permit you may work **up to 30 hours a week on average**, though part-time jobs can be hard to find. After graduating you can apply for a **two-year permit to seek work or start a business** (source: Study in Finland, studyinfinland.fi). Your counsellor confirms the current rules for work-based permits and permanent residence.";
     if (/ielts|pte|duolingo|gmat|exam|english/.test(q))
-      return 'This is an **admission** question in Finland, not an immigration one — **Migri sets no language requirement for the permit at all**. Each institution publishes its own list, and **IELTS Academic, TOEFL iBT, PTE Academic and Cambridge C1/C2** are accepted across Finnish higher education. The **Duolingo English Test is accepted by some institutions and not others**, so check the programme before booking it. Many bachelor programmes also set an **entrance examination**.';
+      return 'Accepted English tests and minimum scores **vary by university and programme**. **IELTS, TOEFL, PTE and Cambridge** qualifications are commonly accepted, and some applicants qualify through other evidence or exemptions. Depending on the programme, admission may also include an **entrance exam**, SAT or GMAT, or an interview (source: Study in Finland, studyinfinland.fi). Your counsellor confirms what your programmes accept before you book a test.';
     if (/universit|college|aalto|helsinki|tampere|turku|oulu|match/.test(q))
-      return 'Finland has **13 universities and 22 universities of applied sciences** under the Ministry of Education and Culture, and **12 of them are ranked in QS Europe 2026**, led by **Aalto** and the **University of Helsinki**. Try the **Find my Finland match** quiz on this page for a quick shortlist, and we will refine it with you.';
+      return 'Our directory lists **36 Finnish institutions**: **13 universities and 23 universities of applied sciences**. **12 of them are ranked in QS Europe 2026**, led by **Aalto** and the **University of Helsinki**. Browse them in the universities directory and we will refine your shortlist with you.';
     if (/tutee|connect|service|help/.test(q))
       return 'Tutee Connect provides end-to-end support for Finnish admissions! From institution shortlisting and the **Studyinfo** joint application, to the Enter Finland permit file, education loans, and post-landing settlement. We are your one-stop solution.';
     return "That's a great question! Studying in Finland involves a lot of moving parts (the Studyinfo application round, the Enter Finland permit file, insurance, loans), and our experts at Tutee Connect are dedicated to navigating every single detail with you.";
@@ -2684,6 +2712,7 @@
         setTyping(true);
         submitLead().then(function (res) {
           setTyping(false);
+          if (res && res.success) track('chat_lead', { form_location: 'Tutee AI chat', lead_id: res.lead_id || '' });
           push('assistant', res && res.success
             ? '✅ **Done!** An expert counsellor will contact you within one working day.\n\nAnything else I can help with in the meantime?'
             : 'Sorry, that didn\'t go through. Please use the [evaluation form](#contact) or [WhatsApp us](https://wa.me/917358364959).');
@@ -2729,12 +2758,12 @@
       if (uni) {
         e.preventDefault();
         if (window.TCOpenUni) { close(); window.TCOpenUni(uni); }
-        else window.open(a.getAttribute('href'), '_blank', 'noopener');
+        else location.href = a.getAttribute('href');
         return;
       }
       var h = a.getAttribute('href') || '';
       if (h.charAt(0) === '#' && document.getElementById(h.slice(1))) { e.preventDefault(); close(); scrollToId(h.slice(1)); }
-      else if (/^\.\/universities\.html/.test(h) && !window.TCOpenUni) { e.preventDefault(); window.open(h, '_blank', 'noopener'); }
+      else if (/^\.\/universities(\.html)?([?#]|$)/.test(h) && !window.TCOpenUni) { e.preventDefault(); location.href = h; }
     });
     // Load the course data while the visitor reads the welcome message.
     $$('[data-chat-open]').forEach(function (b) { b.addEventListener('click', function () { if (window.TuteeAI) window.TuteeAI.ensureData(); }); });
@@ -3154,13 +3183,13 @@
    * reached (offline, local preview) the ticker shows site highlights.
    * ------------------------------------------------------------------ */
   var NEWS_FALLBACK = [
-    ['Finland Scholarship covers 100% of first-year tuition plus a relocation grant for eligible master’s entrants', 'students'],
-    ['Study permit holders can work an average of 30 hours a week in any field', 'work'],
-    ['Graduates can stay up to two years to look for work or start a business — no sponsor needed', 'career'],
+    ['There are no governmental scholarships for bachelor’s or master’s studies in Finland; universities offer their own', 'students'],
+    ['Students with a residence permit may work up to 30 hours a week on average', 'work'],
+    ['Graduates can apply for a two-year permit to seek work or start a business', 'career'],
     ['12 Finnish institutions ranked in the QS World University Rankings: Europe 2026', 'uni-aalto-university'],
-    ['Partners and children under 18 can join students on a family permit', 'family'],
-    ['More than 600 English-taught degree programmes across 36 institutions', 'students'],
-    ['A continuous A permit covers the whole degree — no credibility interview', 'permit'],
+    ['Main joint application in January for studies starting in the autumn', 'students'],
+    ['1,295 English-taught programme listings across 36 institutions in our directory', 'students'],
+    ['A student residence permit can cover the full length of your studies', 'permit'],
     ['Finland has topped the World Happiness Report every year from 2018 to 2026', 'aurora']
   ];
   function initNewsTicker() {
