@@ -152,7 +152,12 @@
    crawlable, no-JS list behind the cards; each link opens the popup. */
 .dir-index { margin-top: clamp(36px, 5vw, 56px); }
 .dir-index__h { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.dir-index__sub { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.dir-index__sub { display: block; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.dir-index > summary { list-style: none; cursor: pointer; padding: 14px 0; border-top: 1px solid var(--line); }
+.dir-index > summary::-webkit-details-marker { display: none; }
+.dir-index > summary .dir-index__h::after { content: " +"; }
+.dir-index[open] > summary .dir-index__h::after { content: " \2212"; }
+.dir-index > summary:focus-visible { outline: 2px solid var(--fi-blue); outline-offset: 4px; }
 .dir-index__list { margin-top: 14px; columns: 3 260px; column-gap: 28px; }
 .dir-index__list li { break-inside: avoid; }
 .dir-index__list a { display: grid; gap: 1px; padding: 9px 0; border-bottom: 1px solid var(--line); transition: color .2s; }

@@ -111,11 +111,13 @@ function institutionIndex() {
     return '<li><a href="./universities?open=' + encodeURIComponent(u.id) + '" data-open-uni="' + escapeHtml(u.id) + '">' +
       '<b>' + escapeHtml(u.name) + '</b><span>' + escapeHtml(city) + ' &middot; ' + type + '</span></a></li>';
   }).join('\n        ');
-  return '\n    <section class="dir-index" aria-labelledby="dir-index-h">' +
-    '\n      <h2 class="dir-index__h" id="dir-index-h">All ' + unis.length + ' institutions, A&ndash;Z</h2>' +
-    '\n      <p class="dir-index__sub">' + (unis.length - nUas) + ' universities and ' + nUas + ' universities of applied sciences, with the city each one is registered in.</p>' +
+  // Collapsed by default: the cards above already show every institution, so
+  // the A-Z list stays in the HTML for crawlers without doubling the page.
+  return '\n    <details class="dir-index">' +
+    '\n      <summary><h2 class="dir-index__h">All ' + unis.length + ' institutions, A&ndash;Z</h2>' +
+    '<span class="dir-index__sub">' + (unis.length - nUas) + ' universities and ' + nUas + ' universities of applied sciences, with the city each one is registered in.</span></summary>' +
     '\n      <ul class="dir-index__list">\n        ' + rows + '\n      </ul>' +
-    '\n    </section>\n    ';
+    '\n    </details>\n    ';
 }
 
 /* ----------------------------------------------------------------- run */
