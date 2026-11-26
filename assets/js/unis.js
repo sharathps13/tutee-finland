@@ -441,6 +441,15 @@
       state.city = state.city === c ? '' : c;
       render(); toResults();
     });
+    // Phase 10: the hero map's city pins filter like the city tiles (the
+    // ?city= link is the no-JS fallback).
+    $$('[data-map-city]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        state.city = a.getAttribute('data-map-city');
+        render(); toResults();
+      });
+    });
     $$('[data-rail]').forEach(function (b) {
       b.addEventListener('click', function () {
         rail.scrollBy({ left: Number(b.getAttribute('data-rail')) * rail.clientWidth * 0.8, behavior: reduceMotion ? 'auto' : 'smooth' });

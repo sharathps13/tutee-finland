@@ -659,7 +659,10 @@ mark { background: rgba(47,227,180,.3); color: inherit; border-radius: 3px; padd
 .section--night { isolation: isolate; }
 .gl-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s; }
 .gl-bg.is-on { opacity: 1; }
-.noise-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .07; mix-blend-mode: overlay; background-repeat: repeat; background-size: 128px 128px; image-rendering: pixelated; }
+/* One grain tile larger than its box on the right and bottom: reactbits.js
+   jitters it with transform (compositor only) instead of background-position,
+   which repainted the whole layer 18 times a second. */
+.noise-layer { position: absolute; inset: 0 -128px -128px 0; z-index: -1; pointer-events: none; opacity: .07; mix-blend-mode: overlay; background-repeat: repeat; background-size: 128px 128px; image-rendering: pixelated; will-change: transform; }
 
 .sr-text { display: block; transform-origin: 0% 50%; }
 .sr-word { display: inline-block; will-change: opacity, filter; }
@@ -770,8 +773,11 @@ main { overflow-x: clip; }
 .hp__tag { display: inline-flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: .14em; font-size: 12px; }
 .hp__clock { display: inline-flex; align-items: center; gap: 8px; }
 .hp__clock b { color: #fff; font-variant-numeric: tabular-nums; }
-.hp__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--aurora); animation: hxPulse 2s infinite; }
-@keyframes hxPulse { 0% { box-shadow: 0 0 0 0 rgba(47,227,180,.6); } 70% { box-shadow: 0 0 0 8px rgba(47,227,180,0); } 100% { box-shadow: 0 0 0 0 rgba(47,227,180,0); } }
+/* The pulse is a scaled ring (transform + opacity), so it runs on the compositor
+   instead of repainting a box-shadow every frame. */
+.hp__dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--aurora); }
+.hp__dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(47,227,180,.6); animation: hxPulse 2s infinite; }
+@keyframes hxPulse { 0% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(3.3); opacity: 0; } }
 
 .hp__copy { position: relative; display: grid; align-items: center; max-width: 620px; min-height: 0; }
 .hp__step { grid-area: 1 / 1; display: grid; gap: 18px; justify-items: start; opacity: 0; transform: translateY(26px); filter: blur(6px); pointer-events: none;
@@ -802,8 +808,9 @@ main { overflow-x: clip; }
 .hp__rail li.is-now button { color: #fff; }
 .hp__scroll { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: #dfe8f5; margin-right: 76px; }
 .hp__scroll i { position: relative; width: 1px; height: 46px; background: rgba(255,255,255,.2); overflow: hidden; }
-.hp__scroll i::after { content: ""; position: absolute; left: 0; top: -40%; width: 1px; height: 40%; background: var(--aurora); animation: hxDrip 1.8s var(--ease) infinite; }
-@keyframes hxDrip { to { top: 100%; } }
+.hp__scroll i::after { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: 40%; background: var(--aurora); transform: translateY(-100%); animation: hxDrip 1.8s var(--ease) infinite; }
+/* Moves with transform (compositor only), not `top` (layout every frame). */
+@keyframes hxDrip { from { transform: translateY(-100%); } to { transform: translateY(250%); } }
 
 @media (max-width: 859px) {
   .hp__vignette { background: radial-gradient(80% 30% at 50% 36%, rgba(5,15,36,.82), rgba(5,15,36,.5) 50%, rgba(5,15,36,0) 80%), linear-gradient(180deg, rgba(5,15,36,.6) 0%, rgba(5,15,36,.25) 24%, rgba(5,15,36,.45) 50%, rgba(5,15,36,.97) 76%); }
@@ -855,7 +862,7 @@ main { overflow-x: clip; }
 .ws__tab { display: flex; align-items: center; gap: 8px; padding: 10px 10px; border-radius: 12px; color: #9fb2cf; font-weight: 700; font-size: 14.5px; text-align: left;
   transition: color .25s, background .25s; }
 .ws__tab span { display: grid; line-height: 1.15; }
-.ws__tab small { font-size: 11.5px; font-weight: 600; color: #6f84a6; letter-spacing: .02em; }
+.ws__tab small { font-size: 11.5px; font-weight: 600; color: #9fb2cf; letter-spacing: .02em; }   /* Phase 14: was #6f84a6, 3.9:1 on the selected tab */
 .ws__tab .ico { flex: none; }
 .ws__tab:hover { color: #fff; background: rgba(255,255,255,.05); }
 .ws__tab.is-on { color: #fff; background: rgba(255,255,255,.08); }
@@ -2286,9 +2293,10 @@ a.ft__chip { transition: color .2s, border-color .2s; }
   border-radius: 999px; overflow: hidden; background: var(--night); color: #fff; box-shadow: 0 14px 30px -18px rgba(6,22,49,.7), inset 0 0 0 1px rgba(255,255,255,.08); }
 .newsbar__live { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 16px 0 14px; font-size: 11.5px; font-weight: 800; letter-spacing: .1em;
   text-transform: uppercase; color: #fff; background: var(--brand); position: relative; z-index: 1; }
-.newsbar__live i { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
-.newsbar.is-live .newsbar__live i { background: #ff5a5f; box-shadow: 0 0 0 0 rgba(255,90,95,.7); animation: newsPulse 1.8s ease-out infinite; }
-@keyframes newsPulse { to { box-shadow: 0 0 0 7px rgba(255,90,95,0); } }
+.newsbar__live i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.newsbar.is-live .newsbar__live i { background: #ff5a5f; }
+.newsbar.is-live .newsbar__live i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(255,90,95,.7); animation: newsPulse 1.8s ease-out infinite; }
+@keyframes newsPulse { from { transform: scale(1); opacity: 1; } to { transform: scale(2.75); opacity: 0; } }
 .newsbar__view { flex: 1; min-width: 0; height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 32px), transparent); }
 .newsbar__track { display: flex; width: max-content; height: 100%; animation: newsRoll var(--news-dur, 60s) linear infinite; }
 .newsbar__set { display: flex; align-items: center; height: 100%; }
@@ -2310,7 +2318,7 @@ a.ft__chip { transition: color .2s, border-color .2s; }
 @media (prefers-reduced-motion: reduce) {
   .newsbar__track { animation: none; }
   .newsbar__view { overflow-x: auto; scrollbar-width: none; }
-  .newsbar.is-live .newsbar__live i { animation: none; }
+  .newsbar.is-live .newsbar__live i, .newsbar.is-live .newsbar__live i::after { animation: none; }
 }
 @media (max-width: 699px) {
   /* Phones: a slimmer bar with a one-word label, and a few pixels more room
@@ -2787,7 +2795,553 @@ a.ft__chip { transition: color .2s, border-color .2s; }
 /* Source and policy links inside body copy: visibly links (the global reset
    strips colour and underline from <a>). */
 .rx__p a, .acc__a a, .note a { color: var(--fi-blue); text-decoration: underline; text-underline-offset: 2px; }
-.fv__text a, .lf__consent a, .lf__offices a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.fv__text a, .fv__tiles a, .lf__consent a, .lf__offices a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .fg__src { margin-top: 12px; }
 .ft__offices { align-items: flex-start; line-height: 1.5; }
 .ft__offices .ico { flex: none; margin-top: 3px; }
+
+/* How to apply (#apply) */
+.ap__grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .ap__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
+.ap__card { display: flex; flex-direction: column; gap: 12px; padding: clamp(18px, 2.4vw, 26px); border-radius: var(--radius-lg); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-sm); min-width: 0; overflow-wrap: anywhere; }
+.ap__card p { font-size: 15px; line-height: 1.6; color: var(--muted); margin: 0; }
+.ap__card a { color: var(--fi-blue); text-decoration: underline; text-underline-offset: 2px; }
+.ap__card .ap__src { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.ap__cta { display: flex; justify-content: center; margin-top: clamp(24px, 3vw, 36px); }
+
+/* ------------------------------------------------------------------
+   Phase 5 (11 Nov 2026): #apply refined. Numbered steps with icon tiles,
+   a Finnish-blue to aurora accent, sources pinned to the card foot, and a
+   two-up tablet layout instead of one long column. Content unchanged.
+   ------------------------------------------------------------------ */
+#apply .ap__grid { counter-reset: none; }
+#apply .ap__card { position: relative; overflow: hidden; transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+#apply .ap__card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--fi-blue), var(--fi-blue-2), var(--aurora)); }
+#apply .p5-step { display: flex; align-items: center; justify-content: space-between; }
+#apply .p5-ico { width: 46px; height: 46px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--ice-2); color: var(--fi-blue); }
+#apply .p5-n { font-weight: 700; font-size: clamp(1.7rem, 2.4vw, 2.2rem); line-height: 1; letter-spacing: -.02em; color: rgba(0, 53, 128, .16); }
+#apply .ap__card .ap__src { padding-left: 16px; position: relative; }
+#apply .ap__card .ap__src::before { content: ""; position: absolute; left: 0; top: calc(12px + .5em); width: 8px; height: 8px; border-radius: 50%; background: var(--aurora); }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #apply .ap__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #apply .ap__card:nth-child(3) { grid-column: 1 / -1; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #apply .ap__card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+}
+#apply .ap__card:focus-within { box-shadow: 0 0 0 3px var(--ice-2), var(--shadow); }
+
+/* =====================================================================
+   Phase 10 (12 Nov 2026) · HOW TO APPLY · STUDYINFO PLANNER
+   Replaces the three equal Phase 5 cards with one composition built for
+   the content:
+   - Intakes: a night panel whose year ribbon (December to November) marks
+     the programmes' own periods (hatched), the January joint application
+     (lit) and the autumn start (aurora), joined by a dashed arc.
+   - Requirements: the three degree routes as ruled lanes, the accepted
+     English tests as tokens and "Without IELTS?" as a callout.
+   - Applying from the UAE: a route ticket (UAE to Finland) over the steps
+     in order.
+   The ribbon and ticket strip are decorative (aria-hidden); the text says
+   the same thing. Sources stay pinned to each card's foot.
+   ===================================================================== */
+#apply { background: linear-gradient(180deg, var(--ice) 0%, #f8fbfe 55%, #fff 100%); }
+#apply .ap__grid { grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.6vw, 20px); }
+/* Three full-width bands, each composed for its content. */
+@media (min-width: 640px) {
+  #apply .ap__grid { grid-template-columns: minmax(0, 1fr); }
+  #apply .ap__card:nth-child(3) { grid-column: auto; }
+}
+#apply .ap__card { overflow-wrap: break-word; }
+#apply .ap__card p { max-width: 68ch; }
+#apply .ap__card p.ap__also, #apply .ap__card p.ap__ask { max-width: none; }
+
+/* ---- 01 Intakes: night panel + year ribbon */
+#apply .ap__card--intake { display: grid; gap: clamp(20px, 3vw, 44px); padding: clamp(20px, 3vw, 40px); border: 0; color: #dfe8f5;
+  background: radial-gradient(70% 90% at 100% 0%, rgba(47,227,180,.16), transparent 60%), radial-gradient(60% 80% at 0% 100%, rgba(108,140,255,.2), transparent 60%), linear-gradient(160deg, #0b1f45, var(--night) 72%);
+  box-shadow: 0 30px 60px -36px rgba(6,22,49,.7); }
+@media (min-width: 900px) { #apply .ap__card--intake { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; } }
+#apply .ap__card--intake::before { display: none; }
+#apply .ap__text { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#apply .ap__card--intake .h3 { color: #fff; font-size: clamp(1.25rem, 1.05rem + .7vw, 1.6rem); letter-spacing: -.01em; }
+#apply .ap__card--intake p { color: #b9c8de; }
+#apply .ap__card--intake a { color: #9fe9d5; }
+#apply .ap__card--intake .ap__src { margin-top: 4px; border-top-color: rgba(255,255,255,.14); color: #8ea3c4; }
+#apply .ap__card--intake .p5-ico { background: rgba(255,255,255,.08); color: var(--aurora); border: 1px solid rgba(255,255,255,.12); }
+#apply .ap__card--intake .p5-n { color: rgba(255,255,255,.2); }
+#apply .ap__card--intake:focus-within { box-shadow: 0 0 0 3px rgba(47,227,180,.35), 0 30px 60px -36px rgba(6,22,49,.7); }
+
+.ap__year { margin: 0; display: grid; gap: 16px; padding: clamp(16px, 2.2vw, 26px); border-radius: 22px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+.ap__yearcap { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #8ea3c4; }
+.ap__yearcap b { color: #9fe9d5; font-weight: 800; }
+.ap__ribbon { position: relative; padding-top: 52px; }
+.ap__months { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.ap__months li { display: grid; gap: 8px; justify-items: center; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #6f84a3; }
+.ap__months li::before { content: ""; width: 100%; height: 40px; border-radius: 9px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+.ap__months .is-own::before { background: repeating-linear-gradient(135deg, rgba(127,178,255,.5) 0 3px, rgba(127,178,255,.12) 3px 8px); }
+.ap__months .is-own { color: #a9c6ff; }
+.ap__months .is-main::before { background: linear-gradient(180deg, #5d97ff, var(--fi-blue-2)); box-shadow: 0 0 0 2px rgba(127,178,255,.55), 0 12px 26px -8px rgba(79,141,255,.85); }
+.ap__months .is-main { color: #fff; }
+.ap__months .is-start::before { background: linear-gradient(180deg, rgba(47,227,180,.9), rgba(47,227,180,.45)); box-shadow: 0 10px 24px -12px rgba(47,227,180,.9); }
+.ap__months .is-start { color: #9fe9d5; }
+/* The wait between the January application and the autumn start. */
+.ap__arc { position: absolute; top: 26px; left: calc(1.5 * (100% - 44px) / 12 + 4px); width: calc(8 * (100% - 44px) / 12 + 32px); height: 34px;
+  border: 1.5px dashed rgba(159,233,213,.7); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.ap__pin { position: absolute; top: 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.ap__pin--apply { left: calc(1.5 * (100% - 44px) / 12 + 4px - 14px); background: var(--fi-blue-2); color: #fff; box-shadow: 0 8px 18px -8px rgba(29,95,193,.9); }
+.ap__pin--start { right: calc(1.5 * (100% - 44px) / 12 + 4px - 14px); background: var(--aurora); color: #04243a; }
+.ap__legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 560px) { .ap__legend { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+.ap__legend li { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 9px; row-gap: 1px; font-size: 12.5px; line-height: 1.4; color: #b9c8de; }
+.ap__legend i { grid-row: 1 / span 2; width: 14px; height: 14px; margin-top: 3px; border-radius: 4px; }
+.ap__legend b { font-size: 13px; color: #fff; }
+.ap__k-main { background: linear-gradient(180deg, #5d97ff, var(--fi-blue-2)); }
+.ap__k-own { background: repeating-linear-gradient(135deg, rgba(127,178,255,.75) 0 2px, rgba(127,178,255,.2) 2px 5px); }
+.ap__k-start { background: var(--aurora); }
+.ap__also { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); font-size: 12.5px; line-height: 1.45; color: #8ea3c4; }
+.ap__also::before { content: "+"; flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); font-weight: 800; color: #dfe8f5; }
+
+/* ---- 02 Requirements: ruled lanes, test tokens, a callout */
+#apply .ap__card--req { gap: 18px; }
+.ap__reqmain, .ap__reqside { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+#apply .ap__card p.ap__src { max-width: none; }
+@media (min-width: 1024px) {
+  #apply .ap__card--req { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 3vw, 44px); align-items: stretch; padding: clamp(22px, 2.6vw, 36px); }
+  .ap__reqside { justify-content: flex-start; padding: 22px; border-radius: 20px; background: linear-gradient(180deg, var(--ice), rgba(243,247,252,.4)); border: 1px solid var(--line); }
+  .ap__reqside .ap__src { margin-top: auto; }
+  #apply .ap__reqside .ap__ask { background: #fff; }
+}
+.ap__lanes { list-style: none; margin: 4px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.ap__lanes li { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 6px 18px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ap__lane { display: grid; gap: 6px; align-content: start; }
+.ap__lane b { font-size: 15px; line-height: 1.25; color: var(--ink); }
+#apply .ap__lanes p { font-size: 14.5px; line-height: 1.55; }
+.ap__need { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.ap__need span { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--fi-blue); background: var(--ice-2); }
+.ap__need span.is-plus { color: #0b6e55; background: rgba(47,227,180,.18); }
+.ap__eng { display: grid; gap: 10px; }
+.ap__tests { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ap__tests li { padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: var(--ink-2); }
+#apply .ap__ask { padding: 12px 14px 12px 16px; border-radius: 14px; background: var(--ice); border-left: 3px solid var(--aurora); color: var(--ink-2); }
+#apply .ap__ask b { color: var(--ink); }
+
+/* ---- 03 Applying from the UAE: a route ticket */
+#apply .ap__card--uae { padding: 0; gap: 0; }
+#apply .ap__card--uae::before { display: none; }
+.ap__ticket { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 20px clamp(18px, 2.4vw, 26px) 22px; color: #fff;
+  background: radial-gradient(80% 120% at 100% 0%, rgba(47,227,180,.22), transparent 55%), linear-gradient(120deg, var(--fi-blue), #174a9a 60%, #0b2a5c); }
+/* Perforation with a notch either side. */
+.ap__ticket::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; border-bottom: 2px dashed rgba(255,255,255,.55); }
+.ap__card--uae .ap__tkbody { position: relative; display: flex; flex-direction: column; gap: 12px; padding: clamp(18px, 2.4vw, 26px); }
+.ap__card--uae .ap__tkbody::before, .ap__card--uae .ap__tkbody::after { content: ""; position: absolute; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: #f8fbfe; box-shadow: inset 0 0 0 1px var(--line); }
+.ap__card--uae .ap__tkbody::before { left: -11px; }
+.ap__card--uae .ap__tkbody::after { right: -11px; }
+.ap__end { display: grid; gap: 1px; }
+.ap__end--to { text-align: right; }
+.ap__end small { font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #9fc1ff; }
+.ap__end b { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1; font-weight: 800; letter-spacing: .04em; }
+.ap__end em { font-style: normal; font-size: 11.5px; color: #c9d6ea; }
+.ap__flight { position: relative; height: 22px; display: grid; place-items: center; }
+.ap__flight::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed rgba(255,255,255,.45); }
+.ap__flight .ico { position: relative; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--aurora); color: #04243a; stroke-width: 2.2; }
+.ap__no { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: .16em; color: rgba(255,255,255,.55); }
+.ap__route { list-style: none; margin: 2px 0 0; padding: 0; counter-reset: aproute; }
+.ap__route li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; padding-bottom: 14px; }
+.ap__route li:last-child { padding-bottom: 0; }
+.ap__route li::before { counter-increment: aproute; content: counter(aproute); grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--fi-blue), var(--fi-blue-2)); }
+.ap__route li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 32px; bottom: 4px; border-left: 1.5px dashed #b8c8de; }
+.ap__route b { font-size: 14.5px; line-height: 1.3; color: var(--ink); padding-top: 4px; }
+#apply .ap__route span { font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+#apply .ap__route a, #apply .ap__card--req a { color: var(--fi-blue); }
+/* Desktop: a boarding pass on its side; the stub on the left, the steps
+   in a row on the right, joined by a dashed line. */
+@media (min-width: 1024px) {
+  #apply .ap__card--uae { display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+  .ap__ticket { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; justify-items: start; align-content: stretch; gap: 10px; padding: 30px 28px 26px; }
+  .ap__ticket::after { left: auto; top: 14px; bottom: 14px; right: -1px; border-bottom: 0; border-right: 2px dashed rgba(255,255,255,.55); }
+  .ap__end--to { text-align: left; }
+  .ap__flight { width: 22px; height: 100%; min-height: 60px; }
+  .ap__flight::before { left: 50%; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 1.5px dashed rgba(255,255,255,.45); }
+  .ap__flight .ico { transform: rotate(90deg); }
+  .ap__no { left: auto; right: 22px; top: 18px; transform: none; }
+  .ap__card--uae .ap__tkbody { padding: clamp(24px, 2.6vw, 36px) clamp(24px, 3vw, 40px); gap: 14px; }
+  .ap__card--uae .ap__tkbody::before { left: -11px; top: -11px; }
+  .ap__card--uae .ap__tkbody::after { left: -11px; right: auto; top: auto; bottom: -11px; }
+  .ap__route { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 6px; }
+  .ap__route li { grid-template-columns: minmax(0, 1fr); padding: 0; row-gap: 6px; }
+  .ap__route li::before { grid-row: auto; }
+  .ap__route li:not(:last-child)::after { left: 40px; right: -14px; top: 13.5px; bottom: auto; border-left: 0; border-top: 1.5px dashed #b8c8de; }
+  .ap__route b { padding-top: 6px; }
+  .ap__card--uae .ap__src { margin-top: auto; }
+}
+
+/* ---- Phones */
+@media (max-width: 639px) {
+  #apply .ap__card--intake { padding: 18px 16px; gap: 16px; }
+  .ap__year { padding: 14px 12px; gap: 12px; border-radius: 18px; }
+  .ap__ribbon { padding-top: 44px; }
+  .ap__months { gap: 3px; }
+  .ap__months li { font-size: 9.5px; gap: 6px; letter-spacing: 0; }
+  .ap__months li::before { height: 30px; border-radius: 6px; }
+  .ap__arc { top: 26px; height: 18px; left: calc(1.5 * (100% - 33px) / 12 + 3px); width: calc(8 * (100% - 33px) / 12 + 24px); }
+  .ap__pin { font-size: 10px; padding: 3px 8px; }
+  .ap__pin--apply { left: calc(1.5 * (100% - 33px) / 12 + 3px - 12px); }
+  .ap__pin--start { right: calc(1.5 * (100% - 33px) / 12 + 3px - 12px); }
+  .ap__lanes li { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; }
+  .ap__lane { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; }
+  #apply .ap__lanes p, #apply .ap__route span { font-size: 14px; }
+  .ap__ticket { padding: 16px 16px 18px; gap: 10px; }
+  .ap__card--uae .ap__tkbody { padding: 18px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { #apply .ap__card { transition: none; } }
+
+/* =====================================================================
+   Phase 10 (12 Nov 2026) · FUNDING · COVERAGE MATRIX
+   From 700px the five equal cards become one ruled table: each funding
+   route is a row, the three costs it can cover (tuition, housing, living
+   costs) are columns of dots, and "How we help" closes the row. The dots
+   are a decorative mirror of each route's "Covers" list, which stays in
+   the markup for screen readers. Phones keep the tap-to-open list.
+   ===================================================================== */
+.fg__head, .fg__slots { display: none; }
+/* Route figures in a darker shade of the route colour (4.5:1 on white). */
+.fg__card:not(.fg__card--finland) .fg__amt { color: color-mix(in srgb, var(--c) 62%, var(--ink)); }
+@media (min-width: 700px) {
+  .fg { --fg-cols: 46px minmax(0, 1.5fr) repeat(3, 84px) minmax(0, 1.3fr); }
+  .fg__grid { grid-template-columns: minmax(0, 1fr) !important; gap: 0; border-radius: 26px; background: #fff; border: 1px solid var(--line); overflow: hidden;
+    box-shadow: 0 30px 60px -44px rgba(6,22,49,.45); }
+  .fg__card--finland { grid-column: auto; }
+  .fg__head { display: grid; grid-template-columns: var(--fg-cols); column-gap: 18px; align-items: end; padding: 16px 26px 14px;
+    background: linear-gradient(180deg, var(--ice), #fff); border-bottom: 1px solid var(--line);
+    font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .fg__head span:first-child { grid-column: 1 / span 2; }
+  .fg__head .fg__hcost { display: grid; justify-items: center; gap: 6px; text-align: center; white-space: nowrap; color: var(--ink-2); letter-spacing: .08em; }
+  .fg__head .fg__hcost .ico { width: 18px; height: 18px; color: var(--fi-blue); }
+  .fg__head span:last-child { padding-left: 18px; }
+
+  .fg__card, .fg__card--finland { display: grid; grid-template-columns: var(--fg-cols); column-gap: 18px; row-gap: 3px;
+    grid-template-areas: "ico name t h l how" "ico amt t h l how" "ico desc t h l how"; grid-template-rows: auto auto 1fr;
+    padding: 20px 26px; border: 0; border-radius: 0; border-top: 1px solid var(--line); background: #fff; color: var(--ink); overflow: visible; }
+  .fg__head + .fg__card { border-top: 0; }
+  .fg__card::before { display: none; }
+  .fg__card::after { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); opacity: .9; }
+  .fg__card:hover, .fg__card--finland:hover { transform: none; box-shadow: none; background: color-mix(in srgb, var(--c) 5%, #fff); border-color: var(--line); }
+  .fg__top { display: contents; }
+  .fg__num { display: none; }
+  .fg__ico, .fg__card--finland .fg__ico { grid-area: ico; align-self: start; width: 46px; height: 46px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff);
+    border: 1px solid color-mix(in srgb, var(--c) 22%, #fff); box-shadow: none; }
+  .fg__name, .fg__card--finland .fg__name { grid-area: name; margin: 0; font-size: 17px; color: var(--ink); }
+  .fg__amt, .fg__card--finland .fg__amt { grid-area: amt; font-size: 14px; line-height: 1.35; color: color-mix(in srgb, var(--c) 62%, var(--ink)); background: none; -webkit-background-clip: border-box; background-clip: border-box;
+    -webkit-text-fill-color: currentColor; }
+  .fg__desc, .fg__card--finland .fg__desc { grid-area: desc; margin-top: 4px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); max-width: 52ch; }
+  /* The visible list becomes the dots; the list itself stays for assistive tech. */
+  .fg__covers { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .fg__slots { display: contents; }
+  .fg__slots i { align-self: center; justify-self: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px dashed #c9d6e6; position: relative; }
+  .fg__slots i:nth-child(1) { grid-area: t; } .fg__slots i:nth-child(2) { grid-area: h; } .fg__slots i:nth-child(3) { grid-area: l; }
+  .fg__slots i.is-on { border: 0; background: var(--c); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 14%, transparent); }
+  .fg__slots i.is-on::after { content: ""; position: absolute; left: 50%; top: 46%; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.4px 2.4px 0; transform: translate(-50%, -50%) rotate(45deg); }
+  .fg__how, .fg__card--finland .fg__how { grid-area: how; align-self: center; margin: 0; padding: 2px 0 2px 18px; border-top: 0; border-left: 1px dashed var(--line); font-size: 13px; line-height: 1.55; color: var(--muted); }
+  .fg__how b, .fg__card--finland .fg__how b { color: color-mix(in srgb, var(--c) 62%, var(--ink)); margin-bottom: 4px; }
+  /* The column header already says "How we help"; the label stays for screen readers. */
+  .fg__how b { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fg__foot { margin-top: 14px; }
+}
+/* Tablets and small laptops (700-1099px): "How we help" moves under the route. */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .fg { --fg-cols: 46px minmax(0, 1fr) repeat(3, 84px); }
+  .fg__how b, .fg__card--finland .fg__how b { position: static; width: auto; height: auto; margin: 0 0 4px; overflow: visible; clip: auto; white-space: normal; }
+  .fg__head span:last-child { display: none; }
+  .fg__card, .fg__card--finland { grid-template-areas: "ico name t h l" "ico amt t h l" "ico desc t h l" "ico how how how how"; grid-template-rows: auto auto auto auto; }
+  .fg__how, .fg__card--finland .fg__how { margin-top: 10px; padding: 10px 0 0; border-left: 0; border-top: 1px dashed var(--line); }
+}
+
+/* =====================================================================
+   Phase 10 (12 Nov 2026) · FAQ · TOPIC INDEX
+   Questions are grouped under four topics (same order and wording as the
+   FAQPage JSON-LD). Desktop: the left column (title, search, topic index,
+   help) stays in view while the answers scroll; rows are ruled rather than
+   boxed. Phones: the topic index is a swipe row of anchors.
+   ===================================================================== */
+.faq__topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.faq__topics a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px 6px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff;
+  font-size: 13.5px; font-weight: 700; color: var(--ink-2); transition: border-color .2s, color .2s, background .2s; }
+.faq__topics a b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--ice-2); color: var(--fi-blue); font-size: 11.5px; }
+.faq__topics a:hover { border-color: var(--fi-blue); color: var(--fi-blue); }
+@media (min-width: 960px) and (min-height: 761px) { .faq__aside { position: sticky; top: calc(var(--header-h) + 24px); } }
+@media (min-width: 960px) {
+  .faq__topics { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .faq__topics a { justify-content: space-between; min-height: 44px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; font-size: 14.5px; }
+  .faq__topics a:hover { background: none; }
+  .faq__topics a::after { content: ""; order: 3; width: 7px; height: 7px; margin-left: 4px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); opacity: .5; }
+  .faq__topics a span { flex: 1; }
+}
+.acc__group { display: grid; gap: 0; scroll-margin-top: calc(var(--header-h) + 20px); }
+.acc__group[hidden] { display: none; }
+.acc__group + .acc__group { margin-top: clamp(18px, 2.4vw, 28px); }
+.acc__gh { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--fi-blue); }
+.acc__gh::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+#faq .acc { gap: 0; }
+#faq .acc__item { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; transition: background .25s; }
+#faq .acc__group .acc__item:first-of-type { border-top: 1px solid var(--line); }
+#faq .acc__item.is-open { box-shadow: none; background: linear-gradient(90deg, var(--ice) 0%, rgba(243,247,252,.4) 70%, rgba(243,247,252,0)); }
+#faq .acc__q { padding: 18px 12px 18px 4px; font-size: 16px; }
+#faq .acc__n { background: none; border: 1.5px solid var(--line); color: var(--muted); border-radius: 50%; }
+#faq .acc__item.is-open .acc__n { background: var(--fi-blue); border-color: var(--fi-blue); color: #fff; }
+#faq .acc__q:hover .acc__n { border-color: var(--fi-blue); color: var(--fi-blue); }
+#faq .acc__item.is-open .acc__q:hover .acc__n { color: #fff; }
+#faq .acc__a p { padding: 0 18px 22px 50px; max-width: 74ch; color: var(--ink-2); }
+#faq .acc__empty { margin-top: 12px; }
+@media (max-width: 959px) {
+  .faq__topics { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter); }
+  .faq__topics::-webkit-scrollbar { display: none; }
+  .faq__topics a { flex: none; }
+}
+@media (max-width: 699px) {
+  #faq .acc__q { padding: 13px 4px; font-size: 15px; }
+  #faq .acc__a p { padding: 0 8px 16px 44px; font-size: 14.5px; }
+  .acc__group + .acc__group { margin-top: 16px; }
+  .acc__gh { font-size: 11px; }
+}
+@media (max-width: 520px) { #faq .acc__a p { padding-left: 8px; } }
+
+/* Phase 10: "Continue" with no goal chosen moves focus to the first choice;
+   show it even when the last input was a pointer. */
+.lf__choices.is-invalid .lf__choice:has(input:focus) { outline: 3px solid var(--aurora); outline-offset: 2px; }
+
+/* Phase 10 · HERO FIRST PAINT
+   The opening step rises into place without fading in from transparent,
+   so the H1 and the slogan count as painted on the first frame (faster
+   LCP); the later steps keep their crossfade. */
+@keyframes hpRise { from { transform: translateY(14px); } to { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hp__step[data-hp-step="0"] > * { animation-name: hpRise; animation-duration: .9s; }
+}
+
+/* =====================================================================
+   Phase 10 final QA (14 Nov 2026) · small layout fixes, no copy changes
+   ===================================================================== */
+/* Section headings wrap in balanced lines, so none ends on one word. */
+.h2 { text-wrap: balance; }
+
+/* #apply, wide screens: the UAE steps keep their rows aligned when one
+   step's text is shorter; the tests panel is as tall as its content
+   instead of stretching with an empty gap above the source. */
+@media (min-width: 1024px) {
+  .ap__route li { align-content: start; }
+  .ap__reqside { align-self: start; }
+  .ap__reqside .ap__src { margin-top: 0; }
+}
+/* #apply ticket: a larger flight mark, readable at a glance. */
+.ap__flight .ico { width: 30px; height: 30px; padding: 6px; stroke-width: 2; }
+@media (max-width: 1023px) { .ap__flight { height: 30px; } }
+@media (min-width: 1024px) { .ap__flight { width: 30px; } }
+/* #apply, narrow phones: the year ribbon shows month initials, so the
+   labels never run into each other (the legend carries the meaning). */
+@media (max-width: 374px) { .ap__months li > span > span { display: none; } }
+
+/* Contact, narrow phones: the icon sits above the label, so "Not sure
+   yet" and "Doctoral / PhD" no longer break word by word. */
+@media (max-width: 359px) {
+  .lf__choice { grid-template-columns: minmax(0, 1fr); align-items: start; row-gap: 2px; }
+  .lf__cico { grid-row: auto; width: 28px; height: 28px; margin: 0 0 4px; }
+  .lf__choice b, .lf__choice small { padding-right: 0; }
+}
+
+/* Footer: "Photo credits" kept the old dark footer's pale colour; on the
+   light footer it needs the muted text colour to be readable. */
+.ft .credits summary { color: var(--muted); }
+
+/* =====================================================================
+   Phase 13 (20 Nov 2026) · COMPACT PAGE: HOW TO APPLY + FAQ
+   1. How to apply now closes the Universities section as one planner
+      card (div#apply.ap-fold): the heading and intro, three native
+      <details> rows (closed by default) holding the Phase 10 intake
+      ribbon, requirement lanes and UAE route ticket unchanged, and the
+      eligibility CTA. The block keeps id="apply", so the #apply rules
+      above still style the cards. Rows borrow the FAQ's ruled-row
+      language (icon tile, faint number, chevron ring) and the funding
+      planner's card frame; no new colours.
+   2. FAQ: the markup starts compact (.acc.is-short), so nothing moves on
+      load: question 08 and the "Family, career & arrival" group wait
+      behind "More questions (4)" (initFaqMore in finland.js).
+   ===================================================================== */
+#apply.ap-fold { margin-top: clamp(32px, 5vw, 56px); background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+/* Fade in only: no rise, so a link to #apply lands exactly under the header. */
+.js #apply.ap-fold.reveal { transform: none; }
+.ap-fold__head { display: grid; gap: 8px; padding: clamp(20px, 2.6vw, 30px) clamp(18px, 2.6vw, 32px); border-bottom: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: linear-gradient(180deg, var(--ice) 0%, rgba(243,247,252,0) 100%); }
+@media (min-width: 900px) { .ap-fold__head { grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: end; } }
+.ap-fold__title { font-size: clamp(1.25rem, 1.05rem + .7vw, 1.6rem); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.ap-fold__lead { max-width: 62ch; font-size: 15px; line-height: 1.6; color: var(--muted); }
+
+.ap-row + .ap-row { border-top: 1px solid var(--line); }
+.ap-row__sum { position: relative; display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 14px clamp(16px, 2.6vw, 32px); list-style: none; cursor: pointer; transition: background .25s; }
+.ap-row__sum::-webkit-details-marker { display: none; }
+.ap-row__sum::marker { content: ""; }
+.ap-row__sum::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(180deg, var(--fi-blue), var(--aurora)); opacity: 0; transition: opacity .25s; }
+.ap-row__sum:hover, .ap-row[open] > .ap-row__sum { background: linear-gradient(90deg, var(--ice) 0%, rgba(243,247,252,.4) 70%, rgba(243,247,252,0)); }
+.ap-row[open] > .ap-row__sum::before { opacity: 1; }
+.ap-row__sum:focus-visible { outline-offset: -3px; }
+#apply .ap-row__sum .p5-ico { flex: none; width: 44px; height: 44px; }
+.ap-row__title { flex: 1; min-width: 0; font-size: 17px; line-height: 1.3; font-weight: 700; color: var(--ink); }
+#apply .ap-row__sum .p5-n { flex: none; font-size: clamp(1.4rem, 2vw, 1.8rem); }
+.ap-row__tog { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line); color: var(--muted);
+  transition: transform .3s var(--ease), background .25s, border-color .25s, color .25s; }
+.ap-row__sum:hover .ap-row__tog { border-color: var(--fi-blue); color: var(--fi-blue); }
+.ap-row[open] > .ap-row__sum .ap-row__tog { transform: rotate(180deg); background: var(--fi-blue); border-color: var(--fi-blue); color: #fff; }
+.ap-row__body { padding: 6px clamp(12px, 2vw, 24px) clamp(16px, 2.4vw, 24px); }
+/* The compositions sit still inside an open row (no hover lift), and the
+   ticket's notches match the card behind them. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { #apply .ap-row .ap__card:hover { transform: none; } }
+#apply .ap-row .ap__card--uae .ap__tkbody::before, #apply .ap-row .ap__card--uae .ap__tkbody::after { background: #fff; }
+#apply.ap-fold .ap__cta { margin: 0; padding: clamp(16px, 2.4vw, 24px); border-top: 1px solid var(--line); }
+@media (max-width: 699px) {
+  #apply.ap-fold { margin-top: 16px; border-radius: 20px; }
+  .ap-fold__head { gap: 6px; padding: 14px 14px 12px; border-radius: 20px 20px 0 0; }
+  .ap-fold__title { font-size: 1.12rem; line-height: 1.25; }
+  .ap-fold__lead { font-size: 13.5px; line-height: 1.45; }
+  .ap-row__sum { gap: 12px; min-height: 60px; padding: 10px 14px; }
+  #apply .ap-row__sum .p5-ico { width: 36px; height: 36px; }
+  #apply .ap-row__sum .p5-ico svg { width: 18px; height: 18px; }
+  .ap-row__title { font-size: 15px; line-height: 1.25; }
+  #apply .ap-row__sum .p5-n { font-size: 1.2rem; }
+  .ap-row__tog { width: 28px; height: 28px; }
+  .ap-row__body { padding: 2px 8px 10px; }
+  #apply.ap-fold .ap__cta { padding: 12px 14px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .ap-row__sum, .ap-row__sum::before, .ap-row__tog { transition: none; } }
+
+/* ---- FAQ: compact list and its "More questions" row */
+.acc.is-short .acc__item--more, .acc.is-short .acc__group--more { display: none; }
+.acc__item--more { scroll-margin-top: calc(var(--header-h) + 20px); }
+.acc__more { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: clamp(10px, 1.4vw, 14px); padding: 16px 12px 16px 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  text-align: left; font-size: 16px; font-weight: 700; color: var(--fi-blue); transition: background .25s; }
+.acc__more[hidden] { display: none; }
+.acc__more:hover { background: linear-gradient(90deg, var(--ice) 0%, rgba(243,247,252,.4) 70%, rgba(243,247,252,0)); }
+.acc__more-ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--fi-blue); font-size: 18px; line-height: 1; }
+@media (max-width: 699px) {
+  .acc__more { padding: 13px 4px; font-size: 15px; }
+  .acc__more-ico { width: 26px; height: 26px; font-size: 16px; }
+}
+
+/* =====================================================================
+   Phase 14 (25 Nov 2026) · FUNDING TABLE FITS THE SCREEN
+   Same table (route, three cost dots, how we help), set tighter so the
+   whole section fits one screen on laptops and desktops: slimmer rows,
+   smaller dots and icons, and on tablets (900-1099px) "How we help"
+   stays in its own column instead of dropping under each route.
+   Phones keep the tap-to-open list. Each route's figure now sits on the
+   same line as its name (wrapped in .fg__title), saving a line per row.
+   ===================================================================== */
+.fg__title { display: contents; }
+@media (min-width: 700px) {
+  #scholarships { padding-block: clamp(24px, 4svh, 56px); }
+  .fg__title { grid-area: name; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 0; min-width: 0; }
+  .fg__card, .fg__card--finland { grid-template-areas: "ico name t h l how" "ico desc t h l how"; grid-template-rows: auto 1fr; }
+  #scholarships .section-head { margin-bottom: clamp(14px, 2.4svh, 26px); }
+  #scholarships .h2 { font-size: clamp(1.5rem, min(1.1rem + 1.4vw, .9rem + 2.2svh), 2.3rem); }
+  #scholarships .section-head .lead { font-size: 15px; line-height: 1.5; }
+  .fg { --fg-cols: 38px minmax(0, 1.5fr) repeat(3, 64px) minmax(0, 1.35fr); }
+  .fg__head { column-gap: 14px; padding: 9px 22px 8px; font-size: 10px; }
+  .fg__head .fg__hcost { gap: 4px; }
+  .fg__head .fg__hcost .ico { width: 15px; height: 15px; }
+  .fg__card, .fg__card--finland { column-gap: 14px; row-gap: 2px; padding: 10px 22px; }
+  .fg__card::after { top: 12px; bottom: 12px; }
+  .fg__ico, .fg__card--finland .fg__ico { width: 38px; height: 38px; border-radius: 12px; }
+  .fg__ico .ico { width: 18px; height: 18px; }
+  .fg__name, .fg__card--finland .fg__name { font-size: 15.5px; }
+  .fg__amt, .fg__card--finland .fg__amt { font-size: 12.5px; }
+  .fg__desc, .fg__card--finland .fg__desc { margin-top: 2px; font-size: 12.5px; line-height: 1.45; max-width: none; }
+  .fg__slots i { width: 24px; height: 24px; }
+  .fg__slots i.is-on { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent); }
+  .fg__slots i.is-on::after { width: 5px; height: 9px; border-width: 0 2px 2px 0; }
+  .fg__how, .fg__card--finland .fg__how { padding-left: 14px; font-size: 12.5px; line-height: 1.45; }
+  .fg__foot { margin-top: 8px; padding: 4px 4px 4px 18px; }
+  .fg__foot p { font-size: 13px; }
+  .fg__foot .btn { min-height: 42px; padding-block: 10px; }
+  .fg__src { margin-top: 8px; font-size: 11.5px; line-height: 1.45; }
+  .fg + .fpl__partners { margin-top: clamp(14px, 2.4svh, 26px); }
+}
+/* Short laptop screens (768px tall and similar): a little tighter still. */
+@media (min-width: 700px) and (max-height: 820px) {
+  #scholarships { padding-block: 18px 32px; }
+  #scholarships .section-head { gap: 6px; margin-bottom: 12px; }
+  #scholarships .h2 { font-size: clamp(1.4rem, 1rem + 1.2vw, 1.9rem); }
+  #scholarships .section-head .lead { font-size: 14px; line-height: 1.45; }
+  .fg__card, .fg__card--finland { padding-block: 8px; }
+  .fg__desc, .fg__card--finland .fg__desc, .fg__how, .fg__card--finland .fg__how { font-size: 12px; line-height: 1.4; }
+}
+/* Tablets and small laptops: keep "How we help" as the last column. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .fg { --fg-cols: 34px minmax(0, 1.2fr) repeat(3, 50px) minmax(0, 1.2fr); }
+  .fg__head span:last-child { display: block; padding-left: 14px; }
+  .fg__head .fg__hcost { white-space: normal; letter-spacing: .04em; }
+  .fg__head .fg__hcost .ico { display: none; }
+  .fg__how b, .fg__card--finland .fg__how b { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fg__card, .fg__card--finland { padding: 10px 18px; }
+  .fg__head { padding-inline: 18px; }
+  .fg__ico, .fg__card--finland .fg__ico { width: 34px; height: 34px; }
+  .fg__how, .fg__card--finland .fg__how { margin-top: 0; padding: 2px 0 2px 14px; border-top: 0; border-left: 1px dashed var(--line); }
+}
+/* Smaller tablets (700-899px): "How we help" sits under the route, tighter. */
+@media (min-width: 700px) and (max-width: 899px) {
+  .fg { --fg-cols: 34px minmax(0, 1fr) repeat(3, 56px); }
+  .fg__card, .fg__card--finland { grid-template-areas: "ico name t h l" "ico desc t h l" "ico how how how how"; grid-template-rows: auto auto auto; }
+  .fg__how, .fg__card--finland .fg__how { margin-top: 6px; padding-top: 6px; }
+  .fg__how b, .fg__card--finland .fg__how b { display: inline; margin: 0 6px 0 0; font-size: 10px; }
+}
+/* Phones: the routes start closed (finland.js) and the sources note is smaller. */
+@media (max-width: 699px) {
+  .fg__src { margin-top: 8px; font-size: 11px; line-height: 1.45; }
+}
+
+/* =====================================================================
+   Phase 15 (25 Nov 2026) · RENDERING PERFORMANCE
+   Sections below the fold skip layout, paint and their animations until
+   they come near the viewport (content-visibility: auto). Each keeps an
+   estimated height until it has rendered once; after that the browser
+   remembers its real height ("auto"), so the scrollbar stays steady.
+   Not used on the hero or the seasons stage (sticky pins), on #why (3D
+   scene right under the hero) or on #contact (its dropdown is position:
+   fixed, which containment would break).
+   ===================================================================== */
+#services, #universities, #scholarships, #relocate, #family, #testimonials, #faq, .footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 780px;
+}
+/* Set by finland.js (initPreDecode) in an idle moment once a section is within
+   three screens, so it is rendered ahead of time instead of mid-scroll. */
+.cv-warm { content-visibility: visible !important; }
+/* Estimates are content heights measured at 1440px and 390px wide (the
+   section's own padding is added on top). Close estimates keep in-page links
+   landing where they should; finland.js (initAnchorSettle) corrects the rest. */
+#services { contain-intrinsic-size: auto 750px; }
+#universities { contain-intrinsic-size: auto 790px; }
+#scholarships { contain-intrinsic-size: auto 820px; }
+#relocate { contain-intrinsic-size: auto 740px; }
+#family { contain-intrinsic-size: auto 820px; }
+#testimonials { contain-intrinsic-size: auto 430px; }
+#faq { contain-intrinsic-size: auto 990px; }
+.footer { contain-intrinsic-size: auto 470px; }
+@media (max-width: 699px) {
+  #services { contain-intrinsic-size: auto 675px; }
+  #universities { contain-intrinsic-size: auto 765px; }
+  #scholarships { contain-intrinsic-size: auto 690px; }
+  #relocate { contain-intrinsic-size: auto 450px; }
+  #family { contain-intrinsic-size: auto 715px; }
+  #testimonials { contain-intrinsic-size: auto 365px; }
+  #faq { contain-intrinsic-size: auto 900px; }
+  .footer { contain-intrinsic-size: auto 955px; }
+}
+/* Looping animations pause while their section is off screen (finland.js,
+   initOffscreenPause), so the compositor isn't redrawing what nobody sees.
+   Only the looping elements are named, so toggling the class restyles a
+   handful of nodes, not a whole section. */
+.hp.is-offscreen .hp__dot::after, .hp.is-offscreen .hp__scroll i::after,
+.is-offscreen .aurora span, .is-offscreen .rm__flow, .is-offscreen .rm__halo,
+.is-offscreen .wall__track, .is-offscreen .logos__track { animation-play-state: paused; }
+/* The service dial spins on the GPU: the ring (with its 72 ticks) and each
+   node are their own layers, so a spin moves pixels instead of repainting. */
+.orb__ring, .orb__node { will-change: transform; }

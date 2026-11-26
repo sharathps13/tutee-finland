@@ -12,12 +12,12 @@
   <link rel="icon" type="image/png" sizes="48x48" href="./assets/img/logo/fav-48.png?v=4">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/img/logo/fav-192.png?v=4">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/img/logo/apple-touch-icon.png?v=4">
-  <meta name="description" content="Search 36 Finnish universities &amp; UAS and their English-taught programmes. Shortlist favourites and get a free evaluation.">
+  <meta name="description" content="Search 36 Finnish universities and UAS and 1,295 English-taught programme listings by field and campus city. Shortlist your picks and get a free evaluation.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Tutee Connect">
   <meta property="og:url" content="https://finlandtutee.netlify.app/universities">
   <meta property="og:title" content="Finland Universities &amp; UAS Directory | Tutee Connect">
-  <meta property="og:description" content="Search 36 Finnish universities &amp; UAS and their English-taught programmes. Shortlist favourites and get a free evaluation.">
+  <meta property="og:description" content="Search 36 Finnish universities and UAS and 1,295 English-taught programme listings by field and campus city. Shortlist your picks and get a free evaluation.">
   <meta property="og:image" content="https://finlandtutee.netlify.app/assets/img/photos/hero-aurora.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">
@@ -197,7 +197,7 @@
 
 <main>
 <section class="ux-hero">
-  <div class="container ux-hero__grid">
+  <div class="container ux-hero__grid has-map">
     <div class="ux-hero__copy">
       <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="./">Study in Finland</a><span aria-hidden="true">/</span><span>Universities</span></nav>
       <span class="ux-eyebrow reveal" style="--d:.05s"><svg class="flag" aria-hidden="true"><use href="#flag-fi"/></svg>Finnish higher education directory</span>
@@ -210,6 +210,23 @@
         <button type="button" aria-label="Clear search" data-clear hidden><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </label>
     </div>
+    <nav class="ux-map" aria-label="Campus cities on the map">
+      <svg viewBox="0 0 300 440" focusable="false">
+        <g class="ux-map__grat" aria-hidden="true"><path d="M0 416 H300"/><text x="300" y="411">60&deg;N</text><path d="M0 336 H300"/><text x="300" y="331">62&deg;N</text><path d="M0 256 H300"/><text x="300" y="251">64&deg;N</text><path d="M0 176 H300"/><text x="300" y="171">66&deg;N</text><path d="M0 96 H300"/><text x="300" y="91">68&deg;N</text></g>
+        <path class="ux-map__land" d="M52.7 423.2 L61.1 417.2 L87.5 410.0 L100.2 404.0 L122.8 398.0 L137.6 394.0 L156.0 369.2 L168.3 354.0 L187.6 328.0 L199.0 306.0 L203.9 300.0 L192.0 280.0 L185.8 252.0 L175.3 220.0 L170.1 192.0 L169.2 174.0 L160.4 142.0 L151.7 108.0 L154.3 90.0 L149.0 76.0 L153.4 62.0 L157.4 54.0 L160.4 30.0 L149.9 22.0 L140.3 12.4 L123.6 20.0 L103.5 40.0 L88.6 58.0 L71.1 70.0 L51.8 68.0 L30.8 46.0 L23.2 43.6 L10.6 53.6 L29.0 66.0 L44.8 78.0 L63.2 98.0 L67.6 122.0 L70.2 144.8 L64.9 164.0 L73.7 182.0 L80.7 186.8 L94.7 204.0 L96.5 216.0 L79.0 228.8 L71.1 246.0 L55.3 262.0 L48.3 268.8 L29.0 292.0 L23.8 318.0 L24.6 325.2 L26.4 356.0 L26.4 370.8 L24.6 384.0 L39.5 398.0 L55.3 401.2 Z"/>
+        <a class="ux-map__pin" href="./universities?city=Helsinki" data-map-city="Helsinki" aria-label="Show institutions in Helsinki"><rect x="77.5" y="395.2" width="81.6" height="28" rx="8"/><circle cx="87.5" cy="409.2" r="4.5"/><text x="97.5" y="413.7" text-anchor="start">Helsinki</text></a>
+        <a class="ux-map__pin" href="./universities?city=Turku" data-map-city="Turku" aria-label="Show institutions in Turku"><rect x="16.8" y="388.0" width="48.0" height="34" rx="8"/><circle cx="40.8" cy="398.0" r="4.5"/><text x="40.8" y="417.0" text-anchor="middle">Turku</text></a>
+        <a class="ux-map__pin" href="./universities?city=Tampere" data-map-city="Tampere" aria-label="Show institutions in Tampere"><rect x="56.9" y="342.0" width="74.4" height="28" rx="8"/><circle cx="66.9" cy="356.0" r="4.5"/><text x="76.9" y="360.5" text-anchor="start">Tampere</text></a>
+        <a class="ux-map__pin" href="./universities?city=Lappeenranta" data-map-city="Lappeenranta" aria-label="Show institutions in Lappeenranta"><rect x="134.5" y="359.6" width="110.4" height="28" rx="8"/><circle cx="144.5" cy="373.6" r="4.5"/><text x="154.5" y="378.1" text-anchor="start">Lappeenranta</text></a>
+        <a class="ux-map__pin" href="./universities?city=Jyväskylä" data-map-city="Jyväskylä" aria-label="Show institutions in Jyväskylä"><rect x="91.7" y="312.4" width="88.8" height="28" rx="8"/><circle cx="101.7" cy="326.4" r="4.5"/><text x="111.7" y="330.9" text-anchor="start">Jyväskylä</text></a>
+        <a class="ux-map__pin" href="./universities?city=Kuopio" data-map-city="Kuopio" aria-label="Show institutions in Kuopio"><rect x="78.3" y="286.4" width="67.2" height="28" rx="8"/><circle cx="135.5" cy="300.4" r="4.5"/><text x="125.5" y="304.9" text-anchor="end">Kuopio</text></a>
+        <a class="ux-map__pin" href="./universities?city=Joensuu" data-map-city="Joensuu" aria-label="Show institutions in Joensuu"><rect x="162.0" y="298.0" width="74.4" height="28" rx="8"/><circle cx="172.0" cy="312.0" r="4.5"/><text x="182.0" y="316.5" text-anchor="start">Joensuu</text></a>
+        <a class="ux-map__pin" href="./universities?city=Vaasa" data-map-city="Vaasa" aria-label="Show institutions in Vaasa"><rect x="19.4" y="278.0" width="60.0" height="28" rx="8"/><circle cx="29.4" cy="292.0" r="4.5"/><text x="39.4" y="296.5" text-anchor="start">Vaasa</text></a>
+        <a class="ux-map__pin" href="./universities?city=Oulu" data-map-city="Oulu" aria-label="Show institutions in Oulu"><rect x="86.8" y="201.6" width="52.8" height="28" rx="8"/><circle cx="96.8" cy="215.6" r="4.5"/><text x="106.8" y="220.1" text-anchor="start">Oulu</text></a>
+        <a class="ux-map__pin" href="./universities?city=Rovaniemi" data-map-city="Rovaniemi" aria-label="Show institutions in Rovaniemi"><rect x="91.4" y="142.0" width="88.8" height="28" rx="8"/><circle cx="101.4" cy="156.0" r="4.5"/><text x="111.4" y="160.5" text-anchor="start">Rovaniemi</text></a>
+      </svg>
+      <p class="ux-map__cap">Choose a city to filter the directory</p>
+    </nav>
     <aside class="ux-stats reveal" style="--d:.2s" aria-label="Directory at a glance">
       <div class="ux-stat ux-stat--big"><b data-stat="all">36</b><span>institutions you can apply to</span></div>
       <div class="ux-stat"><b data-stat="uni">13</b><span>research universities</span></div>

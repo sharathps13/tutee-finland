@@ -448,3 +448,60 @@ body.has-dock .toast { z-index: 95; }
   .umc__lvl { order: 1; flex: none; }
   .umc__meta { order: 2; flex: 1 1 0; min-width: 0; }
 }
+
+/* =====================================================================
+   Phase 10 (12 Nov 2026) · DIRECTORY HERO · CAMPUS MAP
+   Laptops and wider: a quiet cartographic map of Finland (the outline and
+   city points the home hero already uses) sits beside the headline and
+   search. Each city pin is a link (?city=) that unis.js turns into the
+   same filter as the city tiles. Below 960px the city rail does that job,
+   so the map is not shown. (Final QA: was 1040px, which left the right
+   third of the hero empty on 1024px screens such as iPad landscape.)
+   ===================================================================== */
+.ux-map { display: none; }
+@media (min-width: 960px) {
+  .ux-hero__grid.has-map { grid-template-columns: minmax(0, 1fr) minmax(250px, 330px) !important; column-gap: clamp(24px, 4vw, 64px); }
+  .ux-hero__grid.has-map .ux-stats { grid-column: 1 / -1; }
+  .ux-map { display: grid; gap: 8px; align-self: end; justify-items: center; margin-bottom: -6px; }
+  .ux-map svg { width: 100%; max-width: 310px; height: auto; overflow: visible; }
+  .ux-map__grat path { stroke: rgba(0,53,128,.12); stroke-width: 1; stroke-dasharray: 2 5; fill: none; }
+  .ux-map__grat text { font-size: 10px; font-weight: 700; letter-spacing: .08em; fill: #8b9bb0; text-anchor: end; }
+  .ux-map__land { fill: rgba(255,255,255,.75); stroke: var(--fi-blue); stroke-width: 1.6; stroke-linejoin: round;
+    filter: drop-shadow(0 18px 24px rgba(6,22,49,.12)); }
+  .ux-map__pin { cursor: pointer; }
+  .ux-map__pin rect { fill: transparent; }
+  .ux-map__pin circle { fill: var(--fi-blue); stroke: #fff; stroke-width: 2.5; transition: r .2s var(--ease), fill .2s; }
+  .ux-map__pin text { font-size: 12.5px; font-weight: 700; fill: var(--ink-2); paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 3px; stroke-linejoin: round; }
+  .ux-map__pin:hover circle, .ux-map__pin:focus-visible circle { fill: var(--brand); r: 6.5; }
+  .ux-map__pin:hover text, .ux-map__pin:focus-visible text { fill: var(--brand); }
+  .ux-map__pin:focus-visible { outline: none; }
+  .ux-map__pin:focus-visible rect { fill: rgba(0,53,128,.08); stroke: var(--fi-blue-2); stroke-width: 2; }
+  .ux-map__cap { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) { .ux-map__pin circle { transition: none; } }
+
+/* ===================================================== DIRECTORY · CTA BAND
+   The closing call to action becomes a night band with an aurora wash and
+   the shortlist heart, so it reads as the page's next step rather than
+   another white card. Text unchanged. */
+.ux-cta { position: relative; isolation: isolate; overflow: hidden; border: 0; color: #dfe8f5;
+  background: radial-gradient(60% 120% at 100% 0%, rgba(47,227,180,.2), transparent 60%), radial-gradient(50% 90% at 0% 100%, rgba(108,140,255,.22), transparent 60%), linear-gradient(150deg, #0b1f45, var(--night) 70%);
+  box-shadow: 0 30px 60px -36px rgba(6,22,49,.7); }
+.ux-cta::after { content: ""; position: absolute; z-index: -1; right: -60px; bottom: -80px; width: 260px; height: 260px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(255,255,255,.07) 0 1px, transparent 1px 22px); pointer-events: none; }
+.ux-cta .eyebrow { color: var(--aurora); }
+.ux-cta .h2 { color: #fff; }
+.ux-cta .h2 .text-blue { color: #9fc1ff; }
+.ux-cta .lead { color: #b9c8de; }
+
+/* ===================================================== Phase 10 final QA (14 Nov 2026)
+   Phones and touch screens have no "/" shortcut, so the hint goes and the
+   search placeholder gets the room (the clear button still has its space
+   once you type). Narrow phones: the sort summary in the filter bar wraps
+   instead of being cut off mid-word. */
+@media (max-width: 699px), (hover: none) {
+  .ux-search kbd { display: none; }
+  .ux-search input { padding-right: 16px; }
+  .ux-search:has([data-clear]:not([hidden])) input { padding-right: 56px; }
+}
+@media (max-width: 400px) { .fchips__none { white-space: normal; line-height: 1.3; } }

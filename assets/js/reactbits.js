@@ -252,7 +252,9 @@
     if ('ResizeObserver' in window) new ResizeObserver(function () { resize(); if (reduce) draw(); }).observe(host);
     resize();
     canvas.classList.add('is-on');
-    host.classList.add('has-gl');
+    // The CSS aurora stays underneath until the WebGL one has faded in (.gl-bg
+    // fades over 1.2s), so the hand-over is seamless now that it starts later.
+    if (reduce) host.classList.add('has-gl'); else setTimeout(function () { host.classList.add('has-gl'); }, 1300);
     if (reduce) { draw(); return; }
     if (fine) {
       window.addEventListener('pointermove', function (e) {
@@ -309,7 +311,9 @@
       acc += dt;
       if (acc < 1 / 18) return;
       acc = 0;
-      el.style.backgroundPosition = Math.round(Math.random() * 128) + 'px ' + Math.round(Math.random() * 128) + 'px';
+      // transform, not background-position: the grain moves on the compositor
+      // without repainting (the layer is one tile larger on the right and bottom).
+      el.style.transform = 'translate3d(' + -Math.round(Math.random() * 128) + 'px,' + -Math.round(Math.random() * 128) + 'px,0)';
     });
   }
 
@@ -484,10 +488,10 @@
       }
       return [0, 0];
     }
-    function rgba(a) {
-      var m = color.match(/^#(..)(..)(..)$/);
-      return m ? 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + a + ')' : color;
-    }
+    // Parse the colour once, not on every stroke of every frame.
+    var hex = color.match(/^#(..)(..)(..)$/);
+    var rgbPrefix = hex ? 'rgba(' + parseInt(hex[1], 16) + ',' + parseInt(hex[2], 16) + ',' + parseInt(hex[3], 16) + ',' : '';
+    function rgba(a) { return rgbPrefix ? rgbPrefix + a.toFixed(3) + ')' : color; }
     size();
     if ('ResizeObserver' in window) new ResizeObserver(size).observe(el);
     if (fine) el.addEventListener('mouseenter', function () { if (lapT >= 1) lapT = 0; });
@@ -502,11 +506,13 @@
       ctx.setTransform(dpr, 0, 0, dpr, (PAD + TH / 2) * dpr, (PAD + TH / 2) * dpr);
       ctx.clearRect(-PAD, -PAD, w + PAD * 2, h + PAD * 2);
       ctx.globalCompositeOperation = 'lighter';
-      var len = P * 0.3, steps = clamp(Math.ceil(len / 2), 2, 90);
+      ctx.lineCap = 'round';
+      // A segment every ~5px is visually identical to every 2px and less than
+      // half the canvas work per frame.
+      var len = P * 0.3, steps = clamp(Math.ceil(len / 5), 2, 40);
       for (var i = 0; i < steps; i++) {
         var a = pointAt(phase - len * i / steps), b = pointAt(phase - len * (i + 1) / steps);
         var u = 1 - (i + 0.5) / steps, fade = u * u;
-        ctx.lineCap = 'round';
         ctx.strokeStyle = rgba(fade * 0.12); ctx.lineWidth = 2 + 6 * 0.6;
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
         ctx.strokeStyle = rgba(fade); ctx.lineWidth = TH;
@@ -560,8 +566,15 @@
     });
   }
 
+  // Work that can wait for a quiet moment after first paint.
+  var idle = window.requestIdleCallback
+    ? function (fn) { requestIdleCallback(fn, { timeout: 1500 }); }
+    : function (fn) { setTimeout(fn, 250); };
+
   function boot() {
-    $$('canvas[data-gl="aurora"]').forEach(aurora);
+    // Compiling the aurora shader blocks the main thread (~100ms on a laptop,
+    // far more on a phone), so it waits until the page has painted and settled.
+    $$('canvas[data-gl="aurora"]').forEach(function (c) { idle(function () { aurora(c); }); });
     $$('[data-noise]').forEach(noise);
     $$('[data-scroll-reveal]').forEach(scrollReveal);
     $$('[data-scroll-stack]').forEach(scrollStack);

@@ -52,6 +52,11 @@
   }
   /* Run fn once when el comes within `margin` of the viewport (and is
      actually displayed), so photos load just before they're needed. */
+  /* Run fn when the main thread is idle (at most `timeout` ms later). */
+  function idleTask(fn, timeout) {
+    if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: timeout || 1500 });
+    else setTimeout(fn, 200);
+  }
   function whenNear(el, fn, margin) {
     if (!el) return;
     if (!('IntersectionObserver' in window)) { fn(); return; }
@@ -91,6 +96,44 @@
         });
       }, { rootMargin: '150% 0px' });
       $$('img[loading="lazy"]').forEach(function (im) { if (!im.hasAttribute('data-defer-src')) io.observe(im); });
+      // Sections with content-visibility: auto (finland.css, Phase 15; keep this
+      // list in step with it) don't lay out their photos until they are about
+      // to be drawn, so lazy loading would start late. Start them a screen and
+      // a half early instead, so they are ready by the time they scroll in.
+      // They are also warmed up ahead of time: their photos are decoded off the
+      // main thread, and once a section is within three screens it is made
+      // fully rendered (.cv-warm) in an idle moment. That is further out than
+      // the browser's own look-ahead, so the first render happens while the
+      // reader pauses, not mid-scroll (it stalled scrolling into Services for
+      // ~200ms). Sections more than six screens away go back to being skipped.
+      var seen = [];
+      var far = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (!e.isIntersecting) e.target.classList.remove('cv-warm'); });
+      }, { rootMargin: '600% 0px' });
+      var sio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          var sec = e.target;
+          sec.tcNear = e.isIntersecting;
+          if (!e.isIntersecting) return;
+          if (seen.indexOf(sec) < 0) {
+            seen.push(sec);
+            $$('img', sec).forEach(function (im) {
+              if (im.hasAttribute('data-defer-src') || /^data:/.test(im.getAttribute('src') || '')) return;
+              if (im.loading === 'lazy') im.loading = 'eager';
+              if (im.complete) preDecode(im);
+              else im.addEventListener('load', function () { preDecode(im); }, { once: true });
+            });
+          }
+          // Only in a genuinely idle moment (no timeout): forced mid-scroll, this
+          // first render is exactly the stall it is meant to avoid. If no idle
+          // moment comes, the browser renders the section on arrival as before.
+          // The layout is forced right here, inside the idle moment, rather than
+          // left to the next frame (which may be the middle of the next scroll).
+          var warm = function () { if (sec.tcNear && !sec.classList.contains('cv-warm')) { sec.classList.add('cv-warm'); void sec.offsetHeight; } };
+          if (window.requestIdleCallback) requestIdleCallback(warm); else setTimeout(warm, 300);
+        });
+      }, { rootMargin: '300% 0px' });
+      $$('#services, #universities, #scholarships, #relocate, #family, #testimonials, #faq, .footer').forEach(function (s) { sio.observe(s); far.observe(s); });
     });
   }
   function initDeferredMedia() {
@@ -115,8 +158,43 @@
   }
   /* Devices that are likely to struggle with the heavier effects. */
   var lowPower = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  /* In-page links: sections below the fold use content-visibility: auto
+     (finland.css, Phase 15), so until they have been drawn once their height
+     is an estimate. A long smooth scroll can therefore end a little off its
+     target. Once such a scroll comes to rest, aim once more (at most twice);
+     any wheel, touch or key from the reader cancels this. */
+  var aim = { el: null, tries: 0, t: 0 };
+  function aimAt(el) { aim.el = el; aim.tries = 0; clearTimeout(aim.t); }
+  function settleAim() {
+    var el = aim.el;
+    if (!el) return;
+    var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    var off = el.getBoundingClientRect().top - pad;
+    var atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    if (Math.abs(off) > 3 && !(atEnd && off > 0) && aim.tries < 2) {
+      aim.tries++;
+      el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+    } else aim.el = null;
+  }
+  function initAnchorSettle() {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      var id = a && a.getAttribute('href').slice(1);
+      var el = id && document.getElementById(id);
+      if (el) aimAt(el);
+    });
+    window.addEventListener('scroll', function () {
+      if (!aim.el) return;
+      clearTimeout(aim.t);
+      aim.t = setTimeout(settleAim, 160);   // scrolling has stopped
+    }, { passive: true });
+    ['wheel', 'touchstart', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, function () { aim.el = null; clearTimeout(aim.t); }, { passive: true });
+    });
+  }
   function scrollToId(id) {
     var el = document.getElementById(id);
+    if (el) aimAt(el);
     if (el) el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
@@ -199,27 +277,35 @@
     var sections = ids.map(function (id) { return document.getElementById(id); });
     var ticking = false;
 
+    var hp = $('[data-hp]');
     function update() {
       ticking = false;
-      var y = window.scrollY || window.pageYOffset;
-      var max = document.documentElement.scrollHeight - window.innerHeight;
+      // Every layout read comes first and every write after, so one scroll
+      // frame costs at most one layout (interleaving them forced several).
+      var y = window.scrollY || window.pageYOffset, vh = window.innerHeight;
+      var max = document.documentElement.scrollHeight - vh;
+      var heroBottom = hero ? hero.getBoundingClientRect().bottom : 0;
+      var hpBottom = hp ? (hp === hero ? heroBottom : hp.getBoundingClientRect().bottom) : 0;
+      var contactTop = contact ? contact.getBoundingClientRect().top : 0;
+      var mid = vh * 0.4, active = 0;
+      // A section that isn't displayed (the placeholder stories on the live
+      // hosts) never counts, or its hidden dot would stay active above it.
+      sections.forEach(function (s, i) { if (s && s.offsetHeight && s.getBoundingClientRect().top <= mid) active = i; });
+
       // Stay transparent over the night-sky hero; turn solid once the flag (or the page) shows.
-      var hx = $('[data-hp].is-live');
-      var overNight = hx && hx.getBoundingClientRect().bottom > 80;
+      var overNight = !!hp && hp.classList.contains('is-live') && hpBottom > 80;
       if (header) header.classList.toggle('is-scrolled', y > 40 && !overNight);
       if (bar) bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
 
       if (mbar && hero && contact) {
-        var on = hero.getBoundingClientRect().bottom < 80 && contact.getBoundingClientRect().top > window.innerHeight * 0.75;
+        var on = heroBottom < 80 && contactTop > vh * 0.75;
         mbar.classList.toggle('is-on', on);
         document.body.classList.toggle('mbar-on', on);
         // Phones show the floating Tutee AI button only once the hero has scrolled away
         // (it starts hidden in CSS, so it never flashes over the hero on load).
-        document.body.classList.toggle('past-hero', hero.getBoundingClientRect().bottom < 80);
+        document.body.classList.toggle('past-hero', heroBottom < 80);
       }
 
-      var mid = window.innerHeight * 0.4, active = 0;
-      sections.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= mid) active = i; });
       var id = ids[active];
       dots.forEach(function (d, i) { d.classList.toggle('is-active', i === active); });
       navLinks.forEach(function (a) { a.classList.toggle('is-active', a.getAttribute('data-nav') === id); });
@@ -972,7 +1058,19 @@
       });
     });
     show(0, true);
-    window.addEventListener('scroll', function () { if (pinned()) show(stageForScroll()); }, { passive: true });
+    // At most one stage check per frame (scroll can fire several times a frame).
+    // Only while the section is on screen: measuring it from elsewhere on the
+    // page forced a style and layout flush on every scroll frame.
+    var wsQueued = false, wsNear = true;
+    function wsCheck() {
+      if (wsQueued || !wsNear || !pinned()) return;
+      wsQueued = true;
+      requestAnimationFrame(function () { wsQueued = false; if (pinned()) show(stageForScroll()); });
+    }
+    window.addEventListener('scroll', wsCheck, { passive: true });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { wsNear = es[0].isIntersecting; if (wsNear) wsCheck(); }).observe(sec);
+    }
     // While the stage is pinned, one wheel gesture moves exactly one season
     // (a fast flick or trackpad swipe can't skip ahead); past the first or
     // last season the page scrolls on as normal.
@@ -1113,7 +1211,12 @@
       var now = performance.now(), d = r - rot;
       vel = vel * 0.6 + (d / Math.max(8, now - lastT)) * 16 * 0.4;
       lastT = now; rot = r;
-      ring.style.setProperty('--rot', r.toFixed(2) + 'deg');
+      // The ring turns with a plain transform and each node gets its own --rot,
+      // instead of one inherited --rot on the ring: that restyled all 109
+      // elements in the ring (72 of them SVG ticks) on every frame of a spin.
+      var deg = r.toFixed(2) + 'deg';
+      ring.style.transform = 'rotate(' + deg + ')';
+      for (var n = 0; n < nodes.length; n++) nodes[n].style.setProperty('--rot', deg);
       trail();
       clearTimeout(fadeT);
       fadeT = setTimeout(function () { vel = 0; trail(); }, 90);
@@ -1348,7 +1451,7 @@
         e.preventDefault(); open(c);
       });
     });
-    cards[0].classList.add('is-open');
+    // Phase 14: every route starts closed on phones, so the whole list fits one screen.
     setup();
     if (phone) phone.addEventListener ? phone.addEventListener('change', setup) : phone.addListener(setup);
   }
@@ -1955,6 +2058,16 @@
   /* ------------------------------------------------------------------ *
    * FAQ accordion + live search
    * ------------------------------------------------------------------ */
+  /* Sections with looping CSS animations get .is-offscreen while out of view
+     (see finland.css, Phase 15), which pauses those loops. */
+  function initOffscreenPause() {
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { e.target.classList.toggle('is-offscreen', !e.isIntersecting); });
+    });
+    $$('#home, #scholarships, #relocate, #testimonials, #contact').forEach(function (s) { io.observe(s); });
+  }
+
   function initAccordion() {
     var items = $$('[data-acc] .acc__item');
     // Phones start with every answer folded, so the questions fit on screen.
@@ -1985,9 +2098,60 @@
         if (hit) { shown++; if (!first) first = item; }
       });
       if (empty) empty.hidden = shown > 0;
+      // Topic groups (Phase 10) hide when none of their questions match.
+      $$('[data-acc-group]').forEach(function (g) { g.hidden = !$('.acc__item:not([hidden])', g); });
       // Open the best match so the answer is visible straight away.
       if (q && first && !first.classList.contains('is-open')) $('.acc__q', first).click();
     });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * FAQ "More questions (n)" (Phase 13). The markup starts compact
+   * (.acc.is-short hides .acc__item--more and .acc__group--more), so
+   * nothing moves on load. The button, a search, or a link to a hidden
+   * question (or to a topic that holds one) shows the whole list.
+   * ------------------------------------------------------------------ */
+  function initFaqMore() {
+    var acc = $('[data-acc]'), btn = $('[data-faq-more]');
+    if (!acc || !btn) return;
+    var EXTRA = '.acc__item--more, .acc__group--more';
+    function isShort() { return acc.classList.contains('is-short'); }
+    function expand(focus) {
+      if (!isShort()) return;
+      acc.classList.remove('is-short');
+      btn.setAttribute('aria-expanded', 'true');
+      btn.hidden = true;
+      if (focus) { var q = $('.acc__item--more .acc__q', acc); if (q) q.focus(); }
+    }
+    function target(hash) {
+      if (!hash || hash.length < 2) return null;
+      try { return document.getElementById(decodeURIComponent(hash.slice(1))); } catch (e) { return null; }
+    }
+    function holdsHidden(el) { return !!(el && acc.contains(el) && (el.closest(EXTRA) || $(EXTRA, el))); }
+    btn.addEventListener('click', function () { expand(true); });
+    var search = $('[data-faq-search]');
+    if (search) search.addEventListener('input', function () { if (search.value.trim()) expand(false); });
+    // Capture phase: the list opens before the browser scrolls to the link's target.
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (a && isShort() && holdsHidden(target(a.getAttribute('href')))) expand(false);
+    }, true);
+    function fromHash(e) {
+      var el = target(location.hash);
+      if (!el || !acc.contains(el)) return;
+      if (isShort() && holdsHidden(el)) { expand(false); el.scrollIntoView(); }
+      // Phase 14: a link to a question or topic that was already showing needs no
+      // help, except on a fresh load on a phone (the fold below), where it landed ~240 px off.
+      else if (e || !window.matchMedia('(max-width: 699px)').matches) return;
+      // On a fresh load, phones fold answer 01 (a .35s transition) above the
+      // target; scroll once more after load so the question lands under the header.
+      if (!e) {
+        var again = function () { setTimeout(function () { el.scrollIntoView(); }, 400); };
+        if (document.readyState === 'complete') again(); else window.addEventListener('load', again);
+      }
+    }
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
   }
 
   /* ------------------------------------------------------------------ *
@@ -2273,10 +2437,21 @@
       }
       levelErr.hidden = !on;
       choices.classList.toggle('is-invalid', on);
+      // Phase 10: the radios announce the error too (client-side only).
+      $$('input[name="study_level"]', form).forEach(function (r) {
+        if (on) { r.setAttribute('aria-invalid', 'true'); r.setAttribute('aria-describedby', 'err-study_level'); }
+        else { r.removeAttribute('aria-invalid'); r.removeAttribute('aria-describedby'); }
+      });
     }
     $$('input[name="study_level"]', form).forEach(function (r) { r.addEventListener('change', function () { levelError(false); }); });
     $('[data-lf-next]', root).addEventListener('click', function () {
-      if (!$('input[name="study_level"]:checked', form)) { levelError(true); return; }
+      if (!$('input[name="study_level"]:checked', form)) {
+        levelError(true);
+        // Phase 10: move focus to the first choice, as the submit does for fields.
+        var firstLevel = $('input[name="study_level"]', form);
+        if (firstLevel) firstLevel.focus({ preventScroll: true });
+        return;
+      }
       if (!reachedStep2) { reachedStep2 = true; track('form_step_2', { form_location: form.elements.form_location.value }); }
       go(1, true);
     });
@@ -2299,7 +2474,6 @@
       nameEl.classList.toggle('is-empty', !nm);
       var level = picked('study_level');
       setText('[data-lp-level]', !level ? '—' : /Not sure/.test(level) ? 'Not sure yet' : level + (/PhD/.test(level) ? '' : ' degree'));
-      setText('[data-lp-intake]', picked('intake'));
       setText('[data-lp-dest]', ($('[data-destination-label]') || {}).textContent || 'General Finland Inquiry');
       setText('[data-lp-email]', f.email.value.trim() || '—');
       var ph = f.phone_number.value.trim();
@@ -2588,7 +2762,7 @@
     if (/visa|permit|migri|enter finland|interview|refus/.test(q))
       return 'Finland grants a **student residence permit**, which can be granted for the **full length of your studies**. You apply through **Enter Finland**, show that you have **enough funds** for your studies and living costs, hold valid insurance and verify your identity at a **Finnish embassy or consulate** (source: Study in Finland, studyinfinland.fi). Your counsellor confirms Migri\'s current requirements and helps you prepare a complete application.';
     if (/scholarship|fund|financial|aid|bursar/.test(q))
-      return 'Scholarships in Finland come from **individual universities**, not the government: there are **no governmental scholarships** for bachelor’s or master’s studies. University scholarships are competitive and cover **tuition partially or wholly**, never living costs, and **doctoral programmes charge no tuition fee** (source: Study in Finland, studyinfinland.fi). We look at your profile and help you apply where a scholarship is realistic.';
+      return 'Scholarships in Finland come from **individual universities**, not the government: there are **no governmental scholarships** for bachelor’s or master’s studies. University scholarships are competitive and cover **tuition partially or wholly** but do not cover living costs, and **doctoral programmes charge no tuition fee** (source: Study in Finland, studyinfinland.fi). We look at your profile and help you apply where a scholarship is realistic.';
     if (/cost|fee|tuition|money|expense|budget|loan/.test(q))
       return 'Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor’s and master’s programmes; **doctoral programmes charge no tuition fee**. For the permit you must also show enough funds for your studies and living costs (source: Study in Finland, studyinfinland.fi). Your counsellor builds a personal budget with you in INR or AED, and we help with **education loans**, **university scholarships** and part-time work.';
     if (/job|work|earn|part.?time|job.?search|permanent residence/.test(q))
@@ -2829,20 +3003,28 @@
     var STAGES = 5, lite = lowPower;
     var W = 0, H = 0, dpr = 1, N = 0, parts = [], shapes = [], cities = [];
     var outline = [], STEP = 200;   // px of scroll per stage: two wheel notches
+    // Where each number chapter's text sits, so it can be traced in green
+    // over its snow (the dots alone read poorly on bright photos).
+    var glyphs = [], outShown = 0, outAt = 0;
     var stage = -1, mapShown = 0, mapAt = 0, mouse = { x: -9999, y: -9999 }, hover = -1, time = 0;
 
+    // Shapes are rasterised at half resolution (a quarter of the pixels to
+    // read back): the points sit at least 2px apart, so nothing is lost.
+    var SK = 0.5;
     function sample(box, draw) {
       var w = Math.max(1, Math.round(box.w)), h = Math.max(1, Math.round(box.h));
-      var c = document.createElement('canvas'); c.width = w; c.height = h;
-      var x = c.getContext('2d'); x.fillStyle = '#fff'; draw(x, w, h);
-      var data = x.getImageData(0, 0, w, h).data, area = 0;
-      for (var yy = 0; yy < h; yy += 2) for (var xx = 0; xx < w; xx += 2) if (data[(yy * w + xx) * 4 + 3] > 128) area += 4;
+      var sw = Math.max(1, Math.round(w * SK)), sh = Math.max(1, Math.round(h * SK));
+      var c = document.createElement('canvas'); c.width = sw; c.height = sh;
+      var x = c.getContext('2d', { willReadFrequently: true });
+      x.setTransform(SK, 0, 0, SK, 0, 0); x.fillStyle = '#fff'; draw(x, w, h);
+      var data = x.getImageData(0, 0, sw, sh).data, area = 0, px = 1 / (SK * SK);
+      for (var a = 3; a < data.length; a += 4) if (data[a] > 128) area += px;
       var step = Math.max(2, Math.sqrt(area / N) * 0.97), pts = [];
       for (var gy = step / 2; gy < h; gy += step) {
         for (var gx = step / 2; gx < w; gx += step) {
           var jx = gx + (Math.random() - 0.5) * step * 0.6, jy = gy + (Math.random() - 0.5) * step * 0.6;
-          var ix = clamp(Math.round(jx), 0, w - 1), iy = clamp(Math.round(jy), 0, h - 1);
-          if (data[(iy * w + ix) * 4 + 3] > 128) pts.push([box.x + jx, box.y + jy]);
+          var ix = clamp(Math.round(jx * SK), 0, sw - 1), iy = clamp(Math.round(jy * SK), 0, sh - 1);
+          if (data[(iy * sw + ix) * 4 + 3] > 128) pts.push([box.x + jx, box.y + jy]);
         }
       }
       for (var i = pts.length - 1; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
@@ -2860,13 +3042,14 @@
         x.closePath(); x.fill();
       });
     }
-    function textShape(box, text) {
+    function textShape(box, text, k) {
       return sample(box, function (x, w, h) {
         x.font = '700 100px Quicksand, system-ui, sans-serif';
         var tw = x.measureText(text).width, fsz = Math.min(100 * (w * 0.96) / tw, h * 0.78);
         x.font = '700 ' + fsz + 'px Quicksand, system-ui, sans-serif';
         x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText(text, w / 2, h / 2 + fsz * 0.04);
+        glyphs[k] = { text: text, size: fsz, x: box.x + w / 2, y: box.y + h / 2 + fsz * 0.04 };
       });
     }
 
@@ -2898,7 +3081,20 @@
             tw: 0.6 + Math.random() * 1.6, g: Math.random() < 0.16, r: 0.8 + Math.random() * 0.9 });
         }
       }
-      shapes = [mapShape(mapBox), textShape(txtBox, '36'), textShape(txtBox, '2 YRS'), textShape(txtBox, '30 H'), null];
+      glyphs = []; textBox = txtBox;
+      shapes = [mapShape(mapBox), null, null, null, null];
+      queueTexts();
+    }
+    // The three number shapes are built when the main thread is idle (or the
+    // moment a chapter needs one), not all at once while the page loads.
+    var TEXTS = [null, '36', '2 YRS', '30 H'], textBox = null, textGen = 0;
+    function shapeAt(k) {
+      if (!shapes[k] && TEXTS[k] && textBox) shapes[k] = textShape(textBox, TEXTS[k], k);
+      return shapes[k];
+    }
+    function queueTexts() {
+      var gen = ++textGen;
+      [1, 2, 3].forEach(function (k) { idleTask(function () { if (gen === textGen) shapeAt(k); }); });
     }
 
     var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
@@ -2907,7 +3103,7 @@
        sweeps left to right across the shape. */
     function goTo(k, now, quick) {
       stage = k;
-      var s = shapes[k], minX = W, maxX = 0;
+      var s = shapeAt(k), minX = W, maxX = 0;
       if (s) s.forEach(function (q) { if (q[0] < minX) minX = q[0]; if (q[0] > maxX) maxX = q[0]; });
       var span = Math.max(1, maxX - minX);
       for (var i = 0; i < parts.length; i++) {
@@ -2925,7 +3121,8 @@
         p.dur = (quick ? 0.4 : 0.55 + Math.random() * 0.15) * 1000;
         p.mode = 'fly';
       }
-      if (k === 0) mapAt = now + (quick ? 0 : 1500);
+      if (k === 0) mapAt = now + (quick ? 0 : 1000);
+      outShown = 0; outAt = now + (quick ? 0 : 600);
       steps.forEach(function (st, i) { st.classList.toggle('is-on', i === k); });
       ticks.forEach(function (t, i) { t.parentNode.classList.toggle('is-on', i <= k); t.parentNode.classList.toggle('is-now', i === k); });
       bgs.forEach(function (b, i) { b.classList.toggle('is-on', i === k); });
@@ -2951,6 +3148,8 @@
       }
       var want = stage === 0 && now > mapAt ? 1 : 0;
       mapShown += (want - mapShown) * Math.min(1, dt * (want ? 2.2 : 6));
+      var wantOut = glyphs[stage] && now > outAt ? 1 : 0;
+      outShown += (wantOut - outShown) * Math.min(1, dt * (wantOut ? 3 : 8));
     }
 
     /* Round, softly anti-aliased dots (pre-rendered once) instead of squares,
@@ -2981,7 +3180,19 @@
         ctx.drawImage(DOTS[p.g ? 1 : 0], p.x - s / 2, p.y - s / 2, s, s);
       }
       drawNetwork();
+      drawGlyph();
       ctx.globalAlpha = 1;
+    }
+
+    // Green outline over the current number (36 / 2 YRS / 30 H).
+    function drawGlyph() {
+      var g = glyphs[stage];
+      if (!g || outShown < 0.01) return;
+      ctx.font = '700 ' + g.size + 'px Quicksand, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#2fe3b4';
+      ctx.globalAlpha = 0.22 * outShown; ctx.lineWidth = 8; ctx.strokeText(g.text, g.x, g.y);
+      ctx.globalAlpha = 0.95 * outShown; ctx.lineWidth = 2.2; ctx.strokeText(g.text, g.x, g.y);
     }
 
     /* "Connect": lines of light trace from Helsinki to every campus city,
@@ -3002,10 +3213,10 @@
         outline.forEach(function (q, i) { ctx[i ? 'lineTo' : 'moveTo'](q[0], q[1]); });
         ctx.closePath();
         ctx.globalAlpha = 0.1 * mapShown; ctx.fillStyle = '#2fe3b4'; ctx.fill();
-        ctx.globalAlpha = 0.75 * mapShown; ctx.strokeStyle = '#9ff5df'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+        ctx.globalAlpha = 0.95 * mapShown; ctx.strokeStyle = '#2fe3b4'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
         // A wide faint stroke under the line gives the glow without canvas shadows (slow).
         ctx.stroke();
-        ctx.globalAlpha = 0.18 * mapShown; ctx.lineWidth = 7; ctx.stroke(); ctx.lineWidth = 1.6;
+        ctx.globalAlpha = 0.22 * mapShown; ctx.lineWidth = 8; ctx.stroke(); ctx.lineWidth = 1.6;
       }
       var hub = cities[0], grow = clamp((performance.now() - mapAt) / 1600, 0, 1);
       ctx.lineWidth = 1.1; ctx.strokeStyle = '#2fe3b4';
@@ -3032,8 +3243,9 @@
     }
 
     function stageForScroll() {
+      // (This used to also write a --hp-p progress variable on the section every
+      // scroll frame; no CSS read it, and the write restyled the whole hero.)
       var y = Math.max(0, -sec.getBoundingClientRect().top);
-      sec.style.setProperty('--hp-p', clamp(y / (STEP * STAGES), 0, 1).toFixed(4));
       return clamp(Math.floor(y / STEP), 0, STAGES - 1);
     }
 
@@ -3049,10 +3261,18 @@
 
     var startAt = performance.now();
     var introDone = false;
+    var scrollQueued = false;
     function onScroll() {
-      if (!introDone) return;
-      var k = stageForScroll();
-      if (k !== stage) goTo(k, performance.now());
+      // Off screen the chapter doesn't matter, and measuring the hero on every
+      // frame forced a style and layout flush all the way down the page. The
+      // stage is re-checked the moment the hero comes back into view.
+      if (!introDone || scrollQueued || !inView) return;
+      scrollQueued = true;
+      requestAnimationFrame(function () {
+        scrollQueued = false;
+        var k = stageForScroll();
+        if (k !== stage) goTo(k, performance.now());
+      });
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     var rt = 0;
@@ -3060,7 +3280,12 @@
       clearTimeout(rt);
       rt = setTimeout(function () { layout(); goTo(introDone ? stageForScroll() : 0, performance.now(), true); }, 150);
     });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); if (introDone) goTo(stage, performance.now(), true); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+      // Quicksand only changes the number shapes, so only they are rebuilt.
+      shapes[1] = shapes[2] = shapes[3] = null; glyphs = [];
+      queueTexts();
+      if (introDone && stage >= 1 && stage <= 3) goTo(stage, performance.now(), true);
+    });
 
     // While the hero is pinned, one wheel gesture moves exactly one chapter, so
     // a fast flick or a trackpad swipe can't skip past one. A gesture ends once
@@ -3171,7 +3396,7 @@
       running = want; last = 0;
       if (running) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
     }
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { inView = e[0].isIntersecting; sync(); }).observe(pin);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { inView = e[0].isIntersecting; sync(); if (inView) onScroll(); }).observe(pin);
     document.addEventListener('visibilitychange', sync);
     sync();
   }
@@ -3253,6 +3478,9 @@
   /* ------------------------------------------------------------------ *
    * Boot
    * ------------------------------------------------------------------ */
+  // The hero and page chrome start at once; everything else follows in the
+  // same order, in short slices (about 12ms each, back to back), so loading
+  // never blocks the main thread in one long task and the hero intro stays smooth.
   initDeferredMedia();
   initPreDecode();
   initMarquees();
@@ -3262,27 +3490,22 @@
   initReveal();
   initRotator();
   initHeroPointer();
-  initSnow();
-  initVelocityRails();
-  initReasonStory();
-  initSeasonStage();
-  initServices();
-  initServiceDeck();
-  initPostcards();
-  initNewsTicker();
-  initFundingPlan();
-  initFundingFocus();
-  initFundingGuide();
-  initJourneyRoute();
-  initFamilyViews();
-  initFamilySteps();
-  initPointerFx();
-  initAccordion();
-  initForms();
-  initLeadFlow();
-  initShortlistFab();
-  initSelects();
-  initChat();
-  initClickSpark();
-  initCredits();
+  initOffscreenPause();
+  initAnchorSettle();
+  var bootQueue = [
+    initSnow, initVelocityRails, initReasonStory, initSeasonStage, initServices,
+    initServiceDeck, initPostcards, initNewsTicker, initFundingPlan, initFundingFocus,
+    initFundingGuide, initJourneyRoute, initFamilyViews, initFamilySteps, initPointerFx,
+    initAccordion, initFaqMore, initForms, initLeadFlow, initShortlistFab,
+    initSelects, initChat, initClickSpark, initCredits
+  ];
+  (function runBootSlice() {
+    var t0 = performance.now();
+    while (bootQueue.length && performance.now() - t0 < 12) {
+      var fn = bootQueue.shift();
+      // One failing section must not stop the rest; the error still reaches the console.
+      try { fn(); } catch (err) { setTimeout(function () { throw err; }); }
+    }
+    if (bootQueue.length) setTimeout(runBootSlice, 0);
+  })();
 })();
