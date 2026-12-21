@@ -75,11 +75,12 @@ function servicesDeck(indexHtml) {
       '<div class="sdk__photo"><img src="' + photos[i] + '" alt="" loading="lazy" decoding="async">' +
         '<span class="sdk__num">' + pad(i + 1) + '<small>/' + pad(services.length) + '</small></span>' +
         '<span class="orb__phase sdk__phase" data-phase="' + ph + '">' + PHASE_NAMES[ph] + '</span>' +
+        (i === 0 ? '<span class="svc-free sdk__free">Free</span>' : '') +
         '<span class="sdk__ico">' + s.icon + '</span></div>' +
       '<div class="sdk__body"><h3>' + escapeHtml(s.title) + '</h3><p class="sdk__tag">' + escapeHtml(s.tagline || '') + '</p>' +
         '<p class="sdk__desc">' + escapeHtml(first) + '</p>' +
         '<ul class="sdk__points">' + (s.points || []).map((p) => '<li><svg class="ico ico-sm"><use href="#i-check"/></svg>' + escapeHtml(p) + '</li>').join('') + '</ul>' +
-        '<a class="btn btn-primary btn-sm sdk__cta" href="#contact" data-sdk-cta="' + i + '">Request this service<svg class="ico ico-sm ico-arrow"><use href="#i-arrow"/></svg></a>' +
+        '<a class="btn btn-primary btn-sm sdk__cta" href="#contact" data-sdk-cta="' + i + '">Book Free Consultation for This Step<svg class="ico ico-sm ico-arrow"><use href="#i-arrow"/></svg></a>' +
       '</div></article>';
   }).join(I);
 

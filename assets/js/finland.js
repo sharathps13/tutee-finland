@@ -1162,10 +1162,10 @@
     'A free one-to-one consultation that maps your profile, goals and best route to Finland.',
     'Focused prep for IELTS, TOEFL, PTE and Cambridge exams, plus any entrance test your course needs.',
     'We work with institutions across Finland to match you to the right course and campus.',
-    'Strong documents carry you through Studyinfo and your permit. We prepare every one with you.',
-    'Complete help with your residence permit, from Enter Finland to your mission appointment.',
+    'Strong documents carry your university and permit applications. We prepare every one with you.',
+    'Complete help with your residence permit, from the online application to your embassy appointment.',
     'End-to-end immigration and settlement support that goes well beyond your first permit.',
-    'Help for students and parents with the funds Migri requires, through loans and scholarships.',
+    'Help for students and parents with the funds your permit requires, through loans and scholarships.',
     'Essential support after you land: housing, registration and your first weeks in Finland.',
     'We help your spouse and children move with you, legally and safely, while you study.'
   ];
@@ -1176,6 +1176,28 @@
    * whichever service lands in the glowing slot fills the panel. The ring
    * angle lives in --rot; nodes counter-rotate in CSS to stay upright.
    * ------------------------------------------------------------------ */
+  /* How it works: phase tabs (#how). Arrow/Home/End keys move between tabs. */
+  function initHow() {
+    var box = document.querySelector("[data-how]"); if (!box) return;
+    var tabs = [].slice.call(box.querySelectorAll("[role=tab]"));
+    function show(i, focus) {
+      tabs.forEach(function (t, j) {
+        var on = j === i, p = document.getElementById(t.getAttribute("aria-controls"));
+        t.classList.toggle("is-on", on); t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+        if (p) p.classList.toggle("is-on", on);
+      });
+      if (focus) tabs[i].focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { show(i); });
+      t.addEventListener("keydown", function (e) {
+        var n = tabs.length, k = e.key, j = k === "ArrowRight" ? (i + 1) % n : k === "ArrowLeft" ? (i + n - 1) % n : k === "Home" ? 0 : k === "End" ? n - 1 : -1;
+        if (j > -1) { e.preventDefault(); show(j, true); }
+      });
+    });
+    show(0);
+  }
+
   function initServices() {
     var services = window.FI_SERVICES || [];
     var root = $('[data-orb]');
@@ -1187,6 +1209,7 @@
     var ghost = $('[data-svc-ghost]', root), points = $('[data-svc-points]', root), dots = $$('[data-svc-dot]', root);
     var line = $('.orb__track-line', root), stage = $('.orb__stage', root);
     var wash = $('[data-svc-wash]', root), phase = $('[data-svc-phase]', root), underline = $('.orb__underline', root);
+    var free = $('[data-svc-free]', root);
     // Where each service sits: planning, applying, or arriving and settling.
     var PHASES = ['plan', 'plan', 'plan', 'apply', 'apply', 'arrive', 'apply', 'arrive', 'arrive'];
     var PHASE_NAMES = { plan: 'Plan', apply: 'Apply', arrive: 'Arrive & settle' };
@@ -1289,6 +1312,7 @@
       if (ghost) ghost.textContent = pad(i + 1);
       if (wash && bgs[i]) wash.src = bgs[i].getAttribute('src');
       if (phase) { var ph = PHASES[i] || 'plan'; phase.setAttribute('data-phase', ph); phase.textContent = PHASE_NAMES[ph]; }
+      if (free) free.hidden = i !== 0;
       if (points && s.points) points.innerHTML = s.points.map(function (p) {
         return '<li><svg class="ico ico-sm"><use href="#i-check"/></svg><span>' + escapeHtml(p) + '</span></li>';
       }).join('');
@@ -1714,7 +1738,13 @@
       $$('a, button', front).forEach(function (n) { n.tabIndex = on ? -1 : 0; });
       $$('a, button', back).forEach(function (n) { n.tabIndex = on ? 0 : -1; });
     }
-    inner.addEventListener('click', function (e) { if (!e.target.closest('a, [data-pc-heart]')) flip(); });
+    inner.addEventListener('click', function (e) { if (!e.target.closest('a, [data-pc-heart], [data-pc-ask]')) flip(); });
+    $$('[data-pc-ask]', root).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var u = data[sel];
+        if (u && window.TCChatAsk) window.TCChatAsk('Tell me about studying at ' + u.name + ' \u2014 English programmes, tuition fees, and scholarships.');
+      });
+    });
     flip(false);
 
     /* ---------- select / mail a postcard ---------- */
@@ -1729,7 +1759,6 @@
       set('[data-pc-where]', u.where.replace('&amp;', '&') + ', ' + u.region.replace('&amp;', '&'));
       set('[data-pc-kind]', u.uas ? 'University of applied sciences' : 'University');
       set('[data-pc-note]', u.name + ' is ranked #' + (u.i + 1) + ' in Finland. Its broad strengths:');
-      $('[data-pc-link]', root).setAttribute('href', './universities?open=' + encodeURIComponent(u.id));
       $('[data-pc-snap]', root).setAttribute('src', u.img);
       set('[data-pc-snapcap]', u.big);
       $('[data-pc-mini]', root).style.backgroundImage = 'url(' + u.img + ')';
@@ -2760,20 +2789,20 @@
   function cannedReply(text) {
     var q = text.toLowerCase();
     if (/visa|permit|migri|enter finland|interview|refus/.test(q))
-      return 'Finland grants a **student residence permit**, which can be granted for the **full length of your studies**. You apply through **Enter Finland**, show that you have **enough funds** for your studies and living costs, hold valid insurance and verify your identity at a **Finnish embassy or consulate** (source: Study in Finland, studyinfinland.fi). Your counsellor confirms Migri\'s current requirements and helps you prepare a complete application.';
+      return 'Finland grants a **student residence permit**, which can be granted for the **full length of your studies**. You apply online, show that you have **enough funds** for your studies and living costs, hold valid insurance and verify your identity at a **Finnish embassy or consulate**. Your counsellor confirms the current requirements and helps you prepare a complete application.';
     if (/scholarship|fund|financial|aid|bursar/.test(q))
-      return 'Scholarships in Finland come from **individual universities**, not the government: there are **no governmental scholarships** for bachelor’s or master’s studies. University scholarships are competitive and cover **tuition partially or wholly** but do not cover living costs, and **doctoral programmes charge no tuition fee** (source: Study in Finland, studyinfinland.fi). We look at your profile and help you apply where a scholarship is realistic.';
+      return 'Scholarships in Finland come from **individual universities**, not the government: there are **no governmental scholarships** for bachelor’s or master’s studies. University scholarships are competitive and cover **tuition partially or wholly** but do not cover living costs, and **doctoral programmes charge no tuition fee**. We look at your profile and help you apply where a scholarship is realistic.';
     if (/cost|fee|tuition|money|expense|budget|loan/.test(q))
-      return 'Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor’s and master’s programmes; **doctoral programmes charge no tuition fee**. For the permit you must also show enough funds for your studies and living costs (source: Study in Finland, studyinfinland.fi). Your counsellor builds a personal budget with you in INR or AED, and we help with **education loans**, **university scholarships** and part-time work.';
+      return 'Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor’s and master’s programmes; **doctoral programmes charge no tuition fee**. For the permit you must also show enough funds for your studies and living costs. Your counsellor builds a personal budget with you in INR or AED, and we help with **education loans**, **university scholarships** and part-time work.';
     if (/job|work|earn|part.?time|job.?search|permanent residence/.test(q))
-      return "Yes. With a student residence permit you may work **up to 30 hours a week on average**, though part-time jobs can be hard to find. After graduating you can apply for a **two-year permit to seek work or start a business** (source: Study in Finland, studyinfinland.fi). Your counsellor confirms the current rules for work-based permits and permanent residence.";
+      return "Yes. With a student residence permit you may work **up to 30 hours a week on average**, though part-time jobs can be hard to find. After graduating you can apply for a **two-year permit to seek work or start a business**. Your counsellor confirms the current rules for work-based permits and permanent residence.";
     if (/ielts|pte|duolingo|gmat|exam|english/.test(q))
-      return 'Accepted English tests and minimum scores **vary by university and programme**. **IELTS, TOEFL, PTE and Cambridge** qualifications are commonly accepted, and some applicants qualify through other evidence or exemptions. Depending on the programme, admission may also include an **entrance exam**, SAT or GMAT, or an interview (source: Study in Finland, studyinfinland.fi). Your counsellor confirms what your programmes accept before you book a test.';
+      return 'Accepted English tests and minimum scores **vary by university and programme**. **IELTS, TOEFL, PTE and Cambridge** qualifications are commonly accepted, and some applicants qualify through other evidence or exemptions. Depending on the programme, admission may also include an **entrance exam**, SAT or GMAT, or an interview. Your counsellor confirms what your programmes accept before you book a test.';
     if (/universit|college|aalto|helsinki|tampere|turku|oulu|match/.test(q))
       return 'Our directory lists **36 Finnish institutions**: **13 universities and 23 universities of applied sciences**. **12 of them are ranked in QS Europe 2026**, led by **Aalto** and the **University of Helsinki**. Browse them in the universities directory and we will refine your shortlist with you.';
     if (/tutee|connect|service|help/.test(q))
-      return 'Tutee Connect provides end-to-end support for Finnish admissions! From institution shortlisting and the **Studyinfo** joint application, to the Enter Finland permit file, education loans, and post-landing settlement. We are your one-stop solution.';
-    return "That's a great question! Studying in Finland involves a lot of moving parts (the Studyinfo application round, the Enter Finland permit file, insurance, loans), and our experts at Tutee Connect are dedicated to navigating every single detail with you.";
+      return 'Tutee Connect provides end-to-end support for Finnish admissions! From institution shortlisting and your university applications, to your residence permit file, education loans, and post-landing settlement. We are your one-stop solution.';
+    return "That's a great question! Studying in Finland involves a lot of moving parts (the application round, the residence permit file, insurance, loans), and our experts at Tutee Connect are dedicated to navigating every single detail with you.";
   }
 
   function initChat() {
@@ -2919,6 +2948,12 @@
     function syncSend() { sendBtn.disabled = !input.value.trim(); }
 
     $$('[data-chat-open]').forEach(function (b) { b.addEventListener('click', open); });
+    window.TCChatAsk = function (q) {
+      if (window.TuteeAI) window.TuteeAI.ensureData();
+      open();
+      if (stage !== 'idle') stage = 'idle';
+      send(q);
+    };
     $$('[data-chat-close]', panel).forEach(function (b) { b.addEventListener('click', close); });
     $$('[data-chat-reset]', panel).forEach(function (b) { b.addEventListener('click', reset); });
     $$('[data-chat-contact]', panel).forEach(function (b) {
@@ -3429,15 +3464,16 @@
       var d = Math.round(h / 24);
       return d === 1 ? 'yesterday' : d + ' days ago';
     }
-    function item(n) {
-      return '<span class="newsbar__item"><img src="' + escapeHtml(n.img) + '" alt="" width="26" height="26" loading="lazy" decoding="async">' +
-        '<b>' + escapeHtml(n.title) + '</b><small>' + escapeHtml([n.source, n.date ? ago(n.date) : ''].filter(Boolean).join(' · ')) + '</small></span>';
+    function item(n, copy) {
+      return '<button type="button" class="newsbar__item" data-news-ask="' + escapeHtml(n.title) + '"' + (copy ? ' tabindex="-1"' : '') + ' title="Ask Tutee AI about this">' +
+        '<img src="' + escapeHtml(n.img) + '" alt="" width="26" height="26" loading="lazy" decoding="async">' +
+        '<b>' + escapeHtml(n.title) + '</b><small>' + escapeHtml([n.source, n.date ? ago(n.date) : ''].filter(Boolean).join(' · ')) + '</small></button>';
     }
     function paint(items, live) {
       if (!items.length) return;
-      var row = items.map(item).join('');
+      var row = items.map(function (n) { return item(n, false); }).join(''), copy = items.map(function (n) { return item(n, true); }).join('');
       // Two copies side by side; the track slides by one copy and loops seamlessly.
-      track.innerHTML = '<div class="newsbar__set">' + row + '</div><div class="newsbar__set" aria-hidden="true">' + row + '</div>';
+      track.innerHTML = '<div class="newsbar__set">' + row + '</div><div class="newsbar__set" aria-hidden="true">' + copy + '</div>';
       root.classList.toggle('is-live', !!live);
       label.textContent = live ? 'Live · Finland news' : 'Finland updates';
       requestAnimationFrame(function () {
@@ -3446,6 +3482,10 @@
       });
     }
     paint(NEWS_FALLBACK.map(function (f) { return { title: f[0], source: 'Tutee Connect', img: './assets/img/news/' + f[1] + '.jpg' }; }), false);
+    track.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-news-ask]');
+      if (b && window.TCChatAsk) window.TCChatAsk('Tell me how this Finland news affects international students: \u201c' + b.getAttribute('data-news-ask') + '\u201d');
+    });
 
     var ctrl = window.AbortController ? new AbortController() : null;
     var stop = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
@@ -3493,7 +3533,7 @@
   initOffscreenPause();
   initAnchorSettle();
   var bootQueue = [
-    initSnow, initVelocityRails, initReasonStory, initSeasonStage, initServices,
+    initSnow, initVelocityRails, initReasonStory, initSeasonStage, initServices, initHow,
     initServiceDeck, initPostcards, initNewsTicker, initFundingPlan, initFundingFocus,
     initFundingGuide, initJourneyRoute, initFamilyViews, initFamilySteps, initPointerFx,
     initAccordion, initFaqMore, initForms, initLeadFlow, initShortlistFab,

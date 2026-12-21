@@ -264,49 +264,49 @@
    * ------------------------------------------------------------------ */
   var KB = [
     { id: 'permit', t: 'Residence permit for studies', k: 'permit visa a permit enter finland migri d visa apply application biometrics mission interview insurance process how documents',
-      a: "Finland grants a **student residence permit** (often called a student visa), which can be granted for the **full length of your studies**.\n\nHow it works once you have your admission:\n- Apply through **Enter Finland**\n- Show that you have **enough funds** for your studies and living costs\n- Hold **valid insurance**\n- Verify your identity at the nearest **Finnish embassy or consulate**\n\nThere is a waiting period while the permit is processed after that visit. (Source: Study in Finland, studyinfinland.fi, checked November 2026.) Migri sets the exact funds amount, insurance rules and processing times, and your counsellor confirms them for your case.",
+      a: "Finland grants a **student residence permit** (often called a student visa), which can be granted for the **full length of your studies**.\n\nHow it works once you have your admission:\n- Apply online for your **student residence permit**, which we prepare with you\n- Show that you have **enough funds** for your studies and living costs\n- Hold **valid insurance**\n- Verify your identity at the nearest **Finnish embassy or consulate**\n\nThere is a waiting period while the permit is processed after that visit. The Finnish immigration authorities set the exact funds amount, insurance rules and processing times, and your counsellor confirms them for your case.",
       c: ['Can I work while studying?', 'Can my family come with me?', 'What happens after I graduate?'], s: 'faq' },
     { id: 'fromuae', t: 'Applying from Dubai or the UAE', k: 'uae dubai abu dhabi sharjah emirates from uae from dubai resident apply mission embassy',
-      a: "Yes, you can apply from the UAE: the steps are the same — apply through **Enter Finland**, then verify your identity in person at a **Finnish embassy or consulate** (Finland's missions are listed on finlandabroad.fi). (Source: Study in Finland, studyinfinland.fi, checked October 2026.)\n\nYour counsellor will confirm which mission serves you as a UAE resident and what you need to show. You can also talk to our **Dubai office** — Tutee Connect LLC FZ, Meydan Grandstand — on [+971 55 379 9068](tel:+971553799068).",
+      a: "Yes, you can apply from the UAE: the steps are the same — apply online, then verify your identity in person at a **Finnish embassy or consulate**.\n\nYour counsellor will confirm which mission serves you as a UAE resident and what you need to show. You can also talk to our **Dubai office** — Tutee Connect LLC FZ, Meydan Grandstand — on [+971 55 379 9068](tel:+971553799068).",
       c: ['How does the residence permit work?', 'Evaluate my profile'], s: 'faq' },
     { id: 'dvisa', t: 'D visa', k: 'd visa travel early fly before card arrives',
-      a: "Whether you need a separate visa to travel before your permit card arrives depends on your case and Migri's current rules, so I won't guess. Your counsellor will confirm it when you prepare your **Enter Finland** application.",
+      a: "Whether you need a separate visa to travel before your permit card arrives depends on your case and the current rules, so I won't guess. Your counsellor will confirm it when we prepare your **residence permit** application.",
       c: ['How does the residence permit work?'], s: 'relocate' },
     { id: 'insurance', t: 'Health insurance', k: 'insurance health medical cover surcharge',
-      a: "For the student residence permit you must have **valid insurance**. (Source: Study in Finland, studyinfinland.fi, checked November 2026.) Migri sets the exact insurance requirements, and your counsellor checks your policy against them before you apply.",
+      a: "For the student residence permit you must have **valid insurance**. The Finnish immigration authorities set the exact insurance requirements, and your counsellor checks your policy against them before you apply.",
       c: ['How does the residence permit work?'], s: 'faq' },
     { id: 'requirements', t: 'Basic requirements to study in Finland', k: 'requirement requirements eligibility eligible need documents admission criteria qualify gpa marks transcripts passport reference motivation letter',
-      a: "Typical requirements:\n- **Bachelor's:** a high-school diploma that qualifies you for higher education in your home country\n- **Master's:** a bachelor's degree; **UAS master's** programmes also ask for **two years of relevant work experience**\n- **English:** accepted tests and minimum scores vary by university and programme\n\nDepending on the programme, admission may also include an **entrance exam**, SAT or GMAT, or an interview. (Source: Study in Finland, studyinfinland.fi, checked November 2026.) Your counsellor confirms the documents each programme asks for.",
+      a: "Typical requirements:\n- **Bachelor's:** a high-school diploma that qualifies you for higher education in your home country\n- **Master's:** a bachelor's degree; **UAS master's** programmes also ask for **two years of relevant work experience**\n- **English:** accepted tests and minimum scores vary by university and programme\n\nDepending on the programme, admission may also include an **entrance exam**, SAT or GMAT, or an interview. Your counsellor confirms the documents each programme asks for.",
       c: ['Which English tests are accepted?', 'How do I apply?'], s: 'faq' },
     { id: 'language', t: 'English tests and language requirements', k: 'language english ielts toefl pte duolingo cambridge c1 c2 gmat test score requirement proficiency finnish swedish',
-      a: "Accepted English tests and minimum scores **vary by university and programme**.\n\n- **Commonly accepted:** IELTS, TOEFL, PTE and Cambridge qualifications\n- **Without IELTS?** Some applicants qualify through other evidence or exemptions; your counsellor confirms whether your programmes accept yours\n- Some programmes also set an **entrance exam**, SAT or GMAT, or an interview\n\n(Source: Study in Finland, studyinfinland.fi, checked November 2026.) Our **Language Test** service prepares you for IELTS, TOEFL, PTE and Cambridge with mock tests and free materials.",
+      a: "Accepted English tests and minimum scores **vary by university and programme**.\n\n- **Commonly accepted:** IELTS, TOEFL, PTE and Cambridge qualifications\n- **Without IELTS?** Some applicants qualify through other evidence or exemptions; your counsellor confirms whether your programmes accept yours\n- Some programmes also set an **entrance exam**, SAT or GMAT, or an interview\n\nOur **Language Test** service prepares you for IELTS, TOEFL, PTE and Cambridge with mock tests and free materials.",
       c: ['Tell me about the Language Test service', 'What are the basic requirements?'], s: 'faq' },
     { id: 'work', t: 'Working while you study', k: 'work part time job while studying hours week earn summer full time allowance permit student',
-      a: "Yes. With a student residence permit you may work **up to 30 hours a week on average**. Study in Finland advises not to rely on part-time work for tuition or living costs, because such jobs can be hard to find. (Source: Study in Finland, studyinfinland.fi, checked November 2026.)\n\nOur team sets up your CV and job search for the Finnish market and sorts your tax card and bank account on arrival.",
+      a: "Yes. With a student residence permit you may work **up to 30 hours a week on average**. Don't rely on part-time work for tuition or living costs, because such jobs can be hard to find.\n\nOur team sets up your CV and job search for the Finnish market and sorts your tax card and bank account on arrival.",
       c: ['What happens after I graduate?', 'How can I fund my studies?'], s: 'relocate' },
     { id: 'postgrad', t: 'Staying after graduation', k: 'after graduation graduate graduating stay job search permit look for work start business post study two years 2 years sponsor career',
-      a: "After you graduate you can apply for a **two-year permit to seek work or start a business**. (Source: Study in Finland, studyinfinland.fi, checked November 2026.)\n\nA job can lead on to a **work-based permit**, and your counsellor confirms the current rules for your case.",
+      a: "After you graduate you can apply for a **two-year permit to seek work or start a business**.\n\nA job can lead on to a **work-based permit**, and your counsellor confirms the current rules for your case.",
       c: ['How do I get permanent residence?', 'Can I work while studying?'], s: 'relocate' },
     { id: 'pr', t: 'Permanent residence', k: 'permanent residence pr settle citizenship six years 6 years finnish swedish degree language route',
-      a: "Permanent residence depends on how long you have lived in Finland and on Migri's other requirements. Your counsellor will confirm the current residence-period and language rules for your case rather than me guessing.",
+      a: "Permanent residence depends on how long you have lived in Finland and on Finland's other requirements. Your counsellor will confirm the current residence-period and language rules for your case rather than me guessing.",
       c: ['What happens after I graduate?', 'Show me the full journey'], s: 'relocate' },
     { id: 'scholarships', t: 'Scholarships', k: 'scholarship scholarships finland scholarship tuition fee waiver free funding merit 100% 50% relocation grant doctoral',
-      a: "Scholarships in Finland come from **individual universities**, not the government:\n- There are **no governmental scholarships** for bachelor's or master's studies, and ads for \"fully funded\" government scholarships are misleading\n- **University scholarships and tuition fee waivers** are competitive and cover tuition **partially or wholly**; they do not cover living costs\n- Some universities let you apply **with your admission application**, others offer awards **after you start**, and some programmes offer an **early-bird tuition discount**\n- **Doctoral programmes** charge no tuition fee\n\n(Source: Study in Finland, studyinfinland.fi, checked October 2026.) You may still see the \"Finland Scholarship\" in older articles; the University of Turku, for example, lists it for master's students admitted in 2022–2024. Try the [funding section](" + sec('scholarships') + ") and your counsellor will confirm what each university offers now.",
+      a: "Scholarships in Finland come from **individual universities**, not the government:\n- There are **no governmental scholarships** for bachelor's or master's studies, and ads for \"fully funded\" government scholarships are misleading\n- **University scholarships and tuition fee waivers** are competitive and cover tuition **partially or wholly**; they do not cover living costs\n- Some universities let you apply **with your admission application**, others offer awards **after you start**, and some programmes offer an **early-bird tuition discount**\n- **Doctoral programmes** charge no tuition fee\n\nYou may still see the \"Finland Scholarship\" in older articles; the University of Turku, for example, lists it for master's students admitted in 2022–2024. Try the [funding section](" + sec('scholarships') + ") and your counsellor will confirm what each university offers now.",
       c: ['Which master’s courses offer a scholarship?', 'Tell me about education loans', 'Can I work while studying?'], s: 'scholarships' },
     { id: 'loans', t: 'Education loans', k: 'loan loans lender lenders bank collateral non collateral interest finance partner partners icici hdfc credila idfc incred auxilo avanse union axis prodigy mpower',
       a: "Yes — we work with **partner lenders** that offer both **collateral and non-collateral** education loans, which, depending on the lender, can cover **tuition, housing and living costs**.\n\nThe lenders shown on this page: **ICICI Bank, HDFC Credila, IDFC First Bank, InCred, Auxilo, Avanse, Union Bank, Prodigy Finance, Axis Bank and MPOWER Financing**.\n\nOur **Financial AID** service compares offers and prepares your loan file with you.",
       c: ['What scholarships are there?', 'How can I fund my studies?'], s: 'scholarships' },
     { id: 'costs', t: 'Tuition fees and costs', k: 'cost tuition fee fees price expensive cheap afford budget living expenses how much money euro',
-      a: "Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor's and master's programmes, so study in Finland is not free for most Indian students. We don't quote figures here; your counsellor builds a **personal budget in INR or AED** for the programmes you shortlist.\n\nYour budget covers:\n- **Tuition**, set by each university and programme (**doctoral programmes charge none**)\n- **Living costs**, which you cover yourself\n- The **Studyinfo application fee** that non-EU/EEA applicants pay\n- **Valid insurance**\n\nFor the residence permit you must also show **enough funds** for your studies and living costs. (Source: Study in Finland, studyinfinland.fi, checked November 2026.) University scholarships, **education loans** from our partner lenders and part-time work can help.",
+      a: "Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor's and master's programmes, so study in Finland is not free for most Indian students. We don't quote figures here; your counsellor builds a **personal budget in INR or AED** for the programmes you shortlist.\n\nYour budget covers:\n- **Tuition**, set by each university and programme (**doctoral programmes charge none**)\n- **Living costs**, which you cover yourself\n- The **application fee** that non-EU/EEA applicants pay\n- **Valid insurance**\n\nFor the residence permit you must also show **enough funds** for your studies and living costs. University scholarships, **education loans** from our partner lenders and part-time work can help.",
       c: ['What scholarships are there?', 'Tell me about education loans', 'Evaluate my profile'], s: 'scholarships' },
     { id: 'fundplan', t: 'Funding plan builder', k: 'funding plan builder combine sources switch cover tuition relocation housing everyday living',
       a: "The [funding section](" + sec('scholarships') + ") shows the ways students fund a Finnish degree:\n- **University scholarships** → part or all of tuition\n- **Early-bird tuition discounts and later awards** → tuition, where a programme offers them\n- **Doctoral study** → no tuition fee\n- **Work while you study** → everyday living\n- **Education loans** → tuition, housing and everyday living\n\nPress **Get my funding plan** and we'll help you plan for each one.",
       c: ['What scholarships are there?', 'Tell me about education loans'], s: 'scholarships' },
     { id: 'family', t: 'Bringing your family', k: 'family partner spouse children kids relocate bring dependent dependents together wife husband',
-      a: "Your **spouse or registered partner** and your **children** can currently apply for residence permits based on **family ties** while you study. A change proposed by the Finnish Government could, from 5 April 2027, make family members wait until the student has lived in Finland for a year, if Parliament passes it.\n\nMigri decides each application, so your counsellor confirms the current conditions — including the **funds to show for each family member** and **their right to work** — and builds them into your plan from the start.\n\nHow it works: you're admitted and apply for your own student residence permit → your partner and children apply on the basis of family ties → your counsellor plans the timing with you.",
+      a: "Your **spouse or registered partner** and your **children** can currently apply for residence permits based on **family ties** while you study. A change proposed by the Finnish Government could, from 5 April 2027, make family members wait until the student has lived in Finland for a year, if Parliament passes it.\n\nFinland's immigration authorities decide each application, so your counsellor confirms the current conditions — including the **funds to show for each family member** and **their right to work** — and builds them into your plan from the start.\n\nHow it works: you're admitted and apply for your own student residence permit → your partner and children apply on the basis of family ties → your counsellor plans the timing with you.",
       c: ['Tell me about the Family Migration service', 'Can my partner work?'], s: 'family' },
     { id: 'partnerwork', t: 'Your partner working', k: 'partner spouse wife husband work job career right to work',
-      a: "A spouse or registered partner can currently apply for a residence permit based on **family ties** alongside your own application (a proposed change could add a one-year wait from 5 April 2027). Their **right to work** depends on that permit and Migri's current rules, so your counsellor will confirm it for your case.",
+      a: "A spouse or registered partner can currently apply for a residence permit based on **family ties** alongside your own application (a proposed change could add a one-year wait from 5 April 2027). Their **right to work** depends on that permit and the current rules, so your counsellor will confirm it for your case.",
       c: ['Can my children come too?', 'Bringing your family'], s: 'family' },
     { id: 'children', t: 'Your children', k: 'children kids child school education under 18 son daughter',
       a: "Your children can apply to join you on the basis of **family ties**, and forests and lakes are open to everyone under the **everyman's right**. Your counsellor confirms the permit and schooling details for your family, and we help with school places and registration on arrival.",
@@ -318,17 +318,20 @@
       a: "A few things that make Finland special:\n- **Happiest country in the world** in the World Happiness Report every year from 2018 to 2026.\n- About **188,000 lakes**, and forest over roughly **75%** of the land.\n- In 1906 it became the **first country to give women full political rights** \u2014 the vote and the right to stand for parliament.\n- Around **3 million saunas** for 5.6 million people.\n- In Lapland the **sun doesn't set for about two months** each summer.\n- **Everyone's right** lets anyone walk, camp and pick berries in nature.",
       c: ['Why study in Finland?', 'Happiness and quality of life'], s: 'why' },
     { id: 'accommodation', t: 'Accommodation and pre-departure', k: 'accommodation housing hostel dorm apartment hoas rent where to live pre departure briefing arrival identity code',
-      a: "Yes — we help you apply to **student housing foundations such as HOAS**, and to other housing, **as early as possible** once you accept your place.\n\nWe also run **pre-departure briefings** on Finnish culture, academic expectations, dressing for a Nordic winter, and registering for your **personal identity code** once you land.",
+      a: "Yes — we help you apply to **student housing foundations**, and to other housing, **as early as possible** once you accept your place.\n\nWe also run **pre-departure briefings** on Finnish culture, academic expectations, dressing for a Nordic winter, and registering for your **personal identity code** once you land.",
       c: ['Tell me about Post-Landing support', 'Can I work while studying?'], s: 'faq' },
     { id: 'apply', t: 'How to apply', k: 'apply application how studyinfo opintopolku joint application motivation letter shortlist process steps admission offer accept',
-      a: "Applications go through **Studyinfo.fi**, Finland's official application portal.\n\n1. **Shortlist & apply** — we shortlist programmes that fit your profile and prepare your Studyinfo application and documents\n2. **Admission & scholarship** — some universities decide scholarships with the admission, others after you start; we help you compare offers and accept the right one\n3. **Residence permit** — apply through Enter Finland for a student residence permit\n\n(Source: Study in Finland, studyinfinland.fi, checked November 2026.) Start with a [free evaluation](" + sec('contact') + ") and a counsellor will map your route.",
+      a: "Tutee Connect prepares your applications with you, from shortlist to permit.\n\n1. **Shortlist & apply** — we shortlist programmes that fit your profile and prepare your applications and documents\n2. **Admission & scholarship** — some universities decide scholarships with the admission, others after you start; we help you compare offers and accept the right one\n3. **Residence permit** — we prepare your student residence permit application with you\n\nStart with a [free evaluation](" + sec('contact') + ") and a counsellor will map your route.",
       c: ['Show me the full journey', 'What are the basic requirements?', 'Evaluate my profile'], s: 'relocate' },
     { id: 'intake', t: 'Intakes and timing', k: 'intake intakes when start september autumn timeline deadline semester term',
-      a: "Most English-taught bachelor's and master's programmes have their **main joint application in January**, for studies starting the **following autumn**. A limited number are also in the **autumn joint application**, and some programmes run their **own application periods**, mainly between December and January. You apply through **Studyinfo.fi**. (Source: Study in Finland, studyinfinland.fi, checked November 2026.)\n\nTell us when you'd like to start in the [free evaluation](" + sec('contact') + ") and your counsellor will confirm the exact dates for your programmes and send a **route map with your permit timeline**.",
+      a: "Most English-taught bachelor's and master's programmes have their **main joint application in January**, for studies starting the **following autumn**. A limited number are also in the **autumn joint application**, and some programmes run their **own application periods**, mainly between December and January. Tutee Connect prepares your applications and tracks every deadline.\n\nTell us when you'd like to start in the [free evaluation](" + sec('contact') + ") and your counsellor will confirm the exact dates for your programmes and send a **route map with your permit timeline**.",
       c: ['How do I apply?', 'Evaluate my profile'], s: 'contact' },
     { id: 'journey', t: 'Your journey in six milestones', k: 'journey steps milestones route roadmap process timeline from first application to permanent resident',
-      a: "Your possible route to permanent residence, in six milestones (each step has its own eligibility rules, decided by Migri, and nothing is guaranteed):\n1. **Plan** — Shortlist & apply (Studyinfo application and documents)\n2. **Admission** — Offers and scholarship options compared\n3. **Permit** — Student residence permit through Enter Finland, then an identity check at a Finnish embassy or consulate\n4. **Arrival** — Housing, registration and identity code; work up to 30 h a week on average\n5. **Career** — A two-year permit to seek work or start a business\n6. **Settle** — Permanent residence once you meet Migri's requirements, confirmed with your counsellor\n\nSee it on the [journey map](" + sec('relocate') + ").",
+      a: "Your possible route to permanent residence, in six milestones (each stage is subject to Finnish immigration eligibility rules, and permanent residence is never guaranteed):\n1. **Plan** — Shortlist & apply (applications and documents)\n2. **Admission** — Offers and scholarship options compared\n3. **Permit** — Student residence permit application, then an identity check at a Finnish embassy or consulate\n4. **Arrival** — Housing, registration and identity code; work up to 30 h a week on average\n5. **Career** — A two-year permit to seek work or start a business\n6. **Settle** — Permanent residence once you meet the requirements, confirmed with your counsellor\n\nSee it on the [journey map](" + sec('relocate') + ").",
       c: ['How does the residence permit work?', 'What happens after I graduate?'], s: 'relocate' },
+    { id: 'how', t: 'The seven-step process', k: 'process steps seven start started begin first step consultation counsellor plan apply arrive settle',
+      a: "Working with us takes **seven steps**, with one counsellor beside you from the first call to your first weeks in Finland:\n\n**Plan**\n1. **Free career consultation** — your profile and the career pathways open to you in Finland\n2. **Language test** — training, free study materials and mock tests, then your official test date booked\n3. **College selection** — a shortlist from all 36 universities and universities of applied sciences\n\n**Apply**\n4. **Documents and applications** — every document reviewed before you apply, then offers compared\n5. **Funding** — the funds your permit requires, through education loans and university scholarships\n6. **Residence permit** — we prepare your application with you, then you verify your identity at a Finnish embassy or consulate\n\n**Arrive & settle**\n7. **Your first weeks** — housing, your personal identity code, registration, your permit card and a bank account\n\nStep one is free. See [How it works](" + sec('how') + ") or start with a [free evaluation](" + sec('contact') + ").",
+      c: ['Evaluate my profile', 'How does the residence permit work?', 'Show me the full journey'], s: 'how' },
     { id: 'whyfinland', t: 'Why study in Finland', k: 'why finland reasons benefits advantages good choose study abroad',
       a: "Six sides of Finland that students love:\n- **Happiness:** top of the **World Happiness Report** every year from **2018 to 2026**\n- **Education:** **12 institutions** in the QS Europe 2026 rankings and hundreds of programmes taught in English\n- **Work:** your permit lets you work **up to 30 h a week on average**, building experience through paid internships, Helsinki's tech and startup scene, research and teaching assistant roles, English-speaking customer service, hospitality and tourism, and Finland's summer-job season\n- **Career:** after graduating you can apply for a **two-year permit** to seek work or start a business\n- **Nature:** about **188,000 lakes**, and everyman's right lets anyone walk, camp and pick berries in nature\n- **Safety:** calm, walkable cities and a team beside you from your permit to your first weeks in Finland",
       c: ['Show me the top ranked universities', 'Student life in Finland'], s: 'why' },
@@ -360,19 +363,19 @@
       a: "The [universities directory](./universities) lists all **36 institutions**. You can:\n- **Search** by university, course or city\n- **Browse by campus city** with the photo row\n- Use **Filters** for institution type, study field and sort order\n- Open any university for its details and **all its English-taught courses**, then shortlist it\n\nOr just ask me — e.g. *\"master's in data science\"* or *\"universities in Tampere\"*.",
       c: ['Master’s in computer science', 'Universities in Helsinki'], s: '' },
     { id: 'reviews', t: 'Student reviews', k: 'review reviews testimonial testimonials rating feedback experience students say',
-      a: "We're still collecting verified reviews from our students, and we'll only publish ones they've agreed to share. Until then, the fastest way to judge us is a [free evaluation](" + sec('contact') + "): a counsellor will tell you honestly what Finland would take for your profile.",
-      c: ['What services do you offer?'], s: '' },
+      a: "The [student reviews](" + sec('testimonials') + ") on this page are excerpts from five-star reviews on Tutee Connect's Google listing, in the students' own words. They come from across our study-abroad work, and none of them is about Finland yet. You can read every review on Tutee Connect's Google listing, or book a [free evaluation](" + sec('contact') + "): a counsellor will tell you honestly what Finland would take for your profile.",
+      c: ['What services do you offer?'], s: 'testimonials' },
     { id: 'refusal', t: 'Previous visa refusal', k: 'refusal refused rejected rejection previous visa denied gap complicated profile backlog',
       a: "A previous refusal or a complicated profile doesn't automatically rule you out, but every case is different and no one can promise an outcome. Share your situation in a [free evaluation](" + sec('contact') + ") and a counsellor will review it honestly and tell you what can be strengthened.",
       c: ['Evaluate my profile', 'How does the residence permit work?'], s: 'contact' },
     { id: 'doctoral', t: 'Doctoral study', k: 'phd doctoral doctorate research researcher funded tuition free',
-      a: "**Doctoral programmes in Finland charge no tuition fee**, but doctoral students fund their own living costs. (Source: Study in Finland, studyinfinland.fi, checked November 2026.) Ask me for doctoral courses in a field — e.g. *\"PhD in physics\"* — or browse them in the [directory](./universities).",
+      a: "**Doctoral programmes in Finland charge no tuition fee**, but doctoral students fund their own living costs. Ask me for doctoral courses in a field — e.g. *\"PhD in physics\"* — or browse them in the [directory](./universities).",
       c: ['PhD in computer science', 'What scholarships are there?'], s: 'scholarships' },
     { id: 'ai', t: 'About Tutee AI', k: 'who are you what are you bot ai chatbot tutee ai human robot',
       a: "I'm **Tutee AI**, the site's built-in assistant. I can answer questions about studying in Finland — **permits, funding, work, family, life in Finland** — and search all **36 institutions and 1,295 English-taught course listings** for you. For anything personal, a human counsellor takes over.",
       c: ['Master’s in computer science', 'What scholarships are there?', 'Evaluate my profile'], s: '' },
     { id: 'sources', t: 'Where the information comes from', k: 'source sources data accurate official studyinfo oph qs ranking ministry',
-      a: "Every institution and programme comes from **Studyinfo (Opintopolku)**, the national application service, and the **Finnish National Agency for Education** organisation register. Rankings are Finland's positions in the **QS World University Rankings: Europe 2026**. National context comes from **Study in Finland**.",
+      a: "Every institution and programme in our directory is checked by the Tutee Connect Finland team against official national listings. Rankings are Finland's positions in the **QS World University Rankings: Europe 2026**. Your counsellor confirms current details for each programme on your shortlist.",
       c: ['Show me the top ranked universities'], s: '' }
   ];
 
@@ -443,7 +446,7 @@
     var what = (r.terms ? '**' + r.terms + '**' : '') || '';
     var scope = [r.lvl === 'master' ? 'master’s' : r.lvl === 'bachelor' ? 'bachelor’s' : r.lvl === 'doctoral' ? 'doctoral' : '', opts.uni ? 'at ' + opts.uni.name : '', opts.city ? 'in ' + opts.city : '', r.sch ? 'with a scholarship' : ''].filter(Boolean).join(' ');
     if (!rows.length) {
-      return { text: 'I couldn\'t find an English-taught ' + (scope || 'course') + (what ? ' matching ' + what : '') + ' in the Studyinfo listings. Try a broader term, or ' + dirLink(r.terms) + '.\n\nA counsellor can also check programmes that open later in the year.',
+      return { text: 'I couldn\'t find an English-taught ' + (scope || 'course') + (what ? ' matching ' + what : '') + ' in our directory. Try a broader term, or ' + dirLink(r.terms) + '.\n\nA counsellor can also check programmes that open later in the year.',
         chips: ['Evaluate my profile', 'Show me the top ranked universities'] };
     }
     var byUni = {};
@@ -466,7 +469,7 @@
     var lvl = levelOf(q), type = /\b(uas|applied)\b/.test(q) ? 'uas' : /\buniversities\b/.test(q) && !/\bapplied\b/.test(q) && /\bonly\b/.test(q) ? 'uni' : '';
     var here = UNIS.filter(function (u) { return u.city === city || citiesOf(u).indexOf(city) > -1; });
     if (type) here = here.filter(function (u) { return type === 'uas' ? isUas(u) : !isUas(u); });
-    if (!here.length) return { text: 'None of the 36 institutions teaches in **' + city + '** in English right now, according to Studyinfo. ' + dirLink('') + ' to browse other cities.', chips: ['Universities in Helsinki', 'Universities in Tampere'] };
+    if (!here.length) return { text: 'None of the 36 institutions teaches in **' + city + '** in English right now, according to our directory. ' + dirLink('') + ' to browse other cities.', chips: ['Universities in Helsinki', 'Universities in Tampere'] };
     here.sort(function (a, b) { return (a.rank || 99) - (b.rank || 99); });
     var t = '**' + plural(here.length, 'institution teaches', 'institutions teach') + ' in ' + city + '**:\n' + here.map(function (u) {
       var n = progsOf(u).filter(function (p) { return p.city === city && lvlMatch(p, lvl); }).length;
@@ -486,7 +489,7 @@
     if (/\b(course|courses|programme|programmes|program|programs|degree|degrees)\b/.test(q)) {
       var lv = { b: 0, m: 0, d: 0 };
       PROGS.forEach(function (p) { if (/bachelor/i.test(p.lvl)) lv.b++; if (/master/i.test(p.lvl)) lv.m++; if (/doctoral/i.test(p.lvl)) lv.d++; });
-      return { text: 'Studyinfo lists **' + n.toLocaleString('en-GB') + ' English-taught programme listings** across the 36 institutions — **' + lv.b + ' bachelor’s, ' + lv.m + ' master’s and ' + lv.d + ' doctoral** (some programmes cover both bachelor’s and master’s). That\'s **600+ distinct degree programmes** taught in English.',
+      return { text: 'Our directory lists **' + n.toLocaleString('en-GB') + ' English-taught programme listings** across the 36 institutions — **' + lv.b + ' bachelor’s, ' + lv.m + ' master’s and ' + lv.d + ' doctoral** (some programmes cover both bachelor’s and master’s). That\'s **600+ distinct degree programmes** taught in English.',
         chips: ['Master’s in computer science', 'Bachelor’s in business'] };
     }
     return { text: 'There are **' + UNIS.length + ' higher education institutions** you can apply to: **' + uni + ' universities** and **' + uas + ' universities of applied sciences**. (The Ministry\'s own structure is 13 universities and 22 UAS; the directory also lists Högskolan på Åland, which awards Finnish degrees but answers to the Government of Åland.) **12** of them are ranked in QS Europe 2026.',
@@ -550,12 +553,12 @@
     var s = String(text || '').toLowerCase();
     if (!/\b(guarantee[ds]?|guaranteeing|assured?|promise[ds]?)\b|100 ?%|\b(definitely|surely|certainly)\s+(get|be|receive|land|obtain|secure|win)\b|\bfor sure\b/.test(s)) return null;
     var topics = [
-      [/\b(settle\w*|pr|permanent(ly)?|citizenship|long.term resid\w*)\b/, 'settlement or permanent residence', 'Permanent residence depends on meeting Migri\'s conditions when you apply, and Migri decides each application.'],
+      [/\b(settle\w*|pr|permanent(ly)?|citizenship|long.term resid\w*)\b/, 'settlement or permanent residence', 'Permanent residence depends on meeting Finland\'s conditions when you apply, and Finland\'s immigration authorities decide each application.'],
       [/\b(scholarships?|bursar(y|ies)|grants?|stipends?)\b/, 'a scholarship', 'Scholarships are awarded by universities and funding bodies, usually in competition with other applicants.'],
       [/\b(jobs?|employment|employed|placements?|hired|career)\b/, 'a job', 'Jobs depend on employers, your skills and the job market; we help with your CV and job search.'],
       [/\b(admissions?|admit\w*|offers?|get into|accepted|acceptance|seats?|a place)\b/, 'admission', 'Each university decides who it admits.'],
       [/\b(loans?)\b/, 'a loan', 'Each lender makes its own decision on a loan.'],
-      [/\b(visas?|permits?|approv\w*|refus\w*)\b/, 'a residence permit', 'Residence permit decisions are made by the Finnish Immigration Service (Migri), not by Tutee Connect or any other agent.']
+      [/\b(visas?|permits?|approv\w*|refus\w*)\b/, 'a residence permit', 'Residence permit decisions are made by the Finnish immigration authorities, not by Tutee Connect or any other agent.']
     ];
     for (var i = 0; i < topics.length; i++) if (topics[i][0].test(s))
       return 'No, and no one can honestly guarantee ' + topics[i][1] + '. ' + topics[i][2] + ' What we do is help you prepare a strong, honest application, and your counsellor tells you plainly where your profile stands at your free evaluation.';
@@ -577,7 +580,7 @@
     if (/\b(partner\w*|tie.?ups?|affiliat\w*|official representatives?|collaborat\w*)\b/.test(s) && /\b(universit\w*|colleges?|institutions?|institutes?|schools?|unis?|uas|providers?)\b/.test(s) && !/\b(spouse|wife|husband|children|kids|family|visa|permit)\b/.test(s))
       return 'Our directory lists the Finnish universities and universities of applied sciences that international students can apply to. Being on it doesn\'t mean an institution is a Tutee Connect partner. Your counsellor can answer questions about any institution on your shortlist.';
     if (/\b(after (i |you )?graduat\w*|post.?study|stay (on )?after|after (my |the |your )?(studies|degree|graduation)|job.?seek\w*)\b/.test(s))
-      return 'After you graduate you may be able to apply for a residence permit to look for work or start a business in Finland, for up to **two years**, if you meet Migri\'s conditions. It is not permanent residence. (Source: Study in Finland, studyinfinland.fi, checked November 2026.) Your counsellor checks the current conditions for your case.';
+      return 'After you graduate you may be able to apply for a residence permit to look for work or start a business in Finland, for up to **two years**, if you meet the conditions. It is not permanent residence. Your counsellor checks the current conditions for your case.';
     return null;
   }
   function needsCounsellor(q) {
@@ -590,6 +593,26 @@
   function answer(raw) {
     var q = fold(String(raw).replace(/\bIT\b/g, 'ICT')).replace(/\bmba\b/g, 'master business administration');
     if (!q) return Promise.resolve({ text: 'Ask me anything about studying in Finland.', chips: FALLBACK_CHIPS });
+
+    // A headline from the news ticker: answer the topic from this site's own
+    // information, never the story itself.
+    var news = /^tell me how this finland news affects international students:\s*/i.exec(String(raw));
+    if (news) {
+      var head = fold(String(raw).slice(news[0].length));
+      // The headline's topic, strongest first; a story on anything else gets an honest hand-off.
+      var TOPICS = [[/\b(scholarship\w*|waiver\w*)\b/, 'scholarships'], [/\b(graduat\w*|two year|seek work)\b/, 'postgrad'],
+        [/\b(permanent residen\w*|citizenship)\b/, 'pr'], [/\b(famil\w*|spouse\w*|partner\w*|dependants?|dependents?)\b/, 'family'],
+        [/\b(work\w*|jobs?|hours|employ\w*|wages?|salar\w*)\b/, 'work'], [/\b(permits?|visas?|immigra\w*|migri|residence)\b/, 'permit'],
+        [/\b(joint application|applications?|apply|admissions?|intakes?|deadlines?)\b/, 'intake'], [/\b(housing|rents?|apartments?|accommodation)\b/, 'accommodation'],
+        [/\b(happiest|happiness)\b/, 'happiness'], [/\b(qs|ranked|rankings?)\b/, 'ranking'], [/\b(programmes?|programs?|courses?)\b/, 'counts']];
+      var topic = (TOPICS.filter(function (t) { return t[0].test(head); })[0] || [])[1];
+      var lead = 'Here\'s what this site says on that topic:\n\n';
+      if (!topic) return Promise.resolve({ text: 'I can\'t say how that particular story affects you: I answer only from this site\'s own information. A Tutee Connect counsellor can tell you whether it changes anything for your Finland plans — ' + WA + ', or ask in the [free evaluation](' + sec('contact') + ').', chips: ['How does the residence permit work?', 'Can I work while studying?', 'Talk to a counsellor'] });
+      return ensureData().then(function () {
+        var r = topic === 'ranking' ? rankingAnswer() : topic === 'counts' ? countsAnswer('courses') : (function (e) { return { text: e.a, chips: e.c }; })(KB.filter(function (e) { return e.id === topic; })[0]);
+        return { text: lead + r.text.replace(/^Yes[.,!]?\s+/, ''), chips: r.chips };
+      });
+    }
 
     // Small talk first — no data needed.
     if (/^(hi|hello|hey|hai|hii+|good (morning|afternoon|evening)|namaste|vanakkam)\b/.test(q) && q.split(' ').length <= 4)
@@ -629,6 +652,12 @@
         return courseAnswer(prev.q + ' ' + q, prev.opts);
       }
 
+      // "Ask Tutee AI" on a university postcard: the overview, then fees and scholarships.
+      if (uni && /^tell me about studying at .+ english programmes, tuition fees,? and scholarships/i.test(String(raw).replace(/[\u2014\u2013-]/g, ' ').replace(/\s+/g, ' '))) {
+        var sum = uniSummary(uni);
+        return { text: sum.text + '\n\n**Tuition fees** depend on the programme. We don\'t quote figures here; your counsellor builds a **personal budget in INR or AED** for the programmes you shortlist.\n\n**Scholarships** come from each university, not the government. They are competitive and cover tuition **partially or wholly**, and your counsellor confirms what ' + uni.name + ' offers now.',
+          chips: ['What courses does ' + shortName(uni) + ' offer?', 'What scholarships are there?', 'Evaluate my profile'] };
+      }
       if (money) {
         var costs = KB.filter(function (e) { return e.id === 'costs'; })[0];
         var pre = uni ? 'Tuition at **' + uni.name + '** depends on the programme. ' : '';
@@ -644,9 +673,9 @@
         var when = mon ? MONTHS[(mon[1] || mon[2]).slice(0, 3)] : season ? (season[1] === 'fall' ? 'autumn' : season[1]) : '';
         if (!when || when === 'September' || when === 'autumn') {
           var ik = KB.filter(function (e) { return e.id === 'intake'; })[0];
-          return { text: (uni ? 'Each programme at **' + uni.name + '** sets its own application period on Studyinfo. ' : '') + ik.a, chips: ik.c };
+          return { text: (uni ? 'Each programme at **' + uni.name + '** sets its own application period. ' : '') + ik.a, chips: ik.c };
         }
-        return { text: 'Most English-taught programmes start in the **autumn**, with the **main joint application in January** through **Studyinfo** (source: Study in Finland, studyinfinland.fi). A **' + when + '** start isn\'t covered on this site, and which programmes offer one changes from year to year, so I\'d rather not guess a list.\n\n' +
+        return { text: 'Most English-taught programmes start in the **autumn**, with the **main joint application in January**. A **' + when + '** start isn\'t covered on this site, and which programmes offer one changes from year to year, so I\'d rather not guess a list.\n\n' +
           'A counsellor can check the current ' + when + ' options for your subject — ' + WA + ', or tell us when you\'d like to start in the [free evaluation](' + sec('contact') + ').',
           chips: ['Talk to a counsellor', 'How do I apply?', 'Evaluate my profile'] };
       }
@@ -670,6 +699,16 @@
       var byId = function (id) { return kbAnswer(KB.filter(function (e) { return e.id === id; })[0]); };
       if (/\b(who|what) are you\b|\bare you (a )?(bot|robot|human|real|ai)\b|\byour name\b/.test(q)) return byId('ai');
       if (/\bd visa\b|\bd type visa\b/.test(q)) return byId('dvisa');
+      // "How does it work?" asks about the process, not about working hours; a
+      // permit or PR question keeps its own answer.
+      if ((/^(so |and |ok |okay )?how (does|do|will|would) (it|this|this all|all this|tutee connect|tutee|you|you guys|your service|your services|the process) work\b|\bhow (it|this) works\b|\b(your|the whole|the full|the overall|the complete) process\b|\bprocess with (you|tutee)\b|\bprocess to (study|go|move)\b|\bwhere (do|should|can) i (start|begin)\b|\bhow (do|can|should) i (start|begin|get started)\b|\b(get|getting) started\b|\bfirst step\b|\bwhat happens (after|once|when) i (book|sign up|register|contact|enquire|call|fill)\b|\bseven steps\b|\b7 steps\b/.test(q)) &&
+          !/\b(permit|visa|migri|enter finland|residence|pr|permanent|citizenship|loan|scholarship\w*|ielts|toefl|pte)\b/.test(q)) return byId('how');
+      // "What are the steps to get a residence permit?" is the permit answer, not the
+      // seven steps (a later permit, family or PR question keeps its own answer).
+      if (/\b(steps?|process|procedure)\b/.test(q) && /\b(residence permit|student permit|permit|visa)\b/.test(q) &&
+          !/\b(job|jobs|work\w*|search\w*|business|graduat\w*|permanent|pr|family|partner|spouse|children|d visa|how long|long|time|takes?|days|weeks|months)\b/.test(q)) return byId('permit');
+      // The "Show me the full journey" chip, and asks like it, get the six-milestone map.
+      if (/\b(full|whole|entire|complete) journey\b|\bjourney map\b|\bshow me the journey\b/.test(q)) return byId('journey');
       // "Is study in Finland free?" is the tuition question, not a course search for "free".
       if (/\bfree\b/.test(q) && /\b(study|studying|education|tuition|universit\w*|degrees?|college\w*|masters?|bachelors?)\b/.test(q) && !/\bfree (time|evaluation|consultation|materials?)\b/.test(q)) return byId('costs');
       // "Study in Finland from Dubai" is about applying from the UAE, not about the UAE as a destination.
@@ -719,7 +758,7 @@
           : /\b(apply|application|deadline\w*|how to get in|admission)\b/.test(q) && !COURSE_HINT.test(q) ? 'apply' : '';
         if (topic) {
           var tk = KB.filter(function (e) { return e.id === topic; })[0];
-          return { text: 'Each programme at **' + uni.name + '** publishes its own requirements on Studyinfo, and we check them course by course. In general:\n\n' + tk.a + '\n\n' + uniLink(uni) + ' to see its courses.', chips: ['What courses does ' + shortName(uni) + ' offer?', 'Evaluate my profile'] };
+          return { text: 'Each programme at **' + uni.name + '** publishes its own requirements, and we check them course by course. In general:\n\n' + tk.a + '\n\n' + uniLink(uni) + ' to see its courses.', chips: ['What courses does ' + shortName(uni) + ' offer?', 'Evaluate my profile'] };
         }
         if (COURSE_HINT.test(q) || levelOf(q) || /\b(scholarship)\b/.test(q) || FIELD_WORDS.some(function (fw) { return fw[0].test(q); })) return courseAnswer(q, { uni: uni });
         if (/\b(rank|ranked|ranking|position)\b/.test(q)) return { text: uni.ranked ? '**' + uni.name + '** is ranked **#' + uni.rank + ' in Finland** in the QS World University Rankings: Europe 2026.' : '**' + uni.name + '** isn\'t covered by the QS Europe 2026 ranking. ' + uniLink(uni) + ' for its courses.', chips: ['Show me the top ranked universities', 'What courses does ' + shortName(uni) + ' offer?'] };

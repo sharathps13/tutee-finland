@@ -505,3 +505,14 @@ body.has-dock .toast { z-index: 95; }
   .ux-search:has([data-clear]:not([hidden])) input { padding-right: 56px; }
 }
 @media (max-width: 400px) { .fchips__none { white-space: normal; line-height: 1.3; } }
+
+/* ---------- Smart search extras (assets/js/uni-search.js) ----------
+   Under the hero search box: a line with examples that turns into the match count, and quick course chips.
+   Names on the cards mark the part that matched. */
+.us-help { max-width: 680px; margin-top: 14px; }
+.us-hint { margin: 0 0 10px; font-size: .92rem; font-weight: 600; line-height: 1.45; color: var(--muted); }
+.us-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.us-chips button { padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--fi-blue); font: inherit; font-weight: 700; font-size: .86rem; line-height: 1.2; cursor: pointer; transition: border-color .2s, background .2s; }
+.us-chips button:hover { border-color: var(--fi-blue); background: var(--ice); }
+.us-chips button:focus-visible { outline: 3px solid var(--fi-blue-2); outline-offset: 2px; }
+.uc h3 mark { background: rgba(29,95,193,.16); color: inherit; border-radius: 3px; padding: 0 1px; }

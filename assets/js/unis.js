@@ -205,6 +205,9 @@
           '<div><dt>' + (nCities === 1 ? 'Campus city' : 'Campus cities') + '</dt><dd>' + nCities + '</dd></div>' +
         '</dl>';
   }
+  /* Smart search on the directory (uni-search.js, loaded on universities.html only): names, courses and degree codes,
+     cities, typos; best match first. usFound is the last search, so the cards can mark the matched part of a name. */
+  var US = window.TC_uniSearch, usFound = null;
   function cardHtml(u, i) {
     var city = cityOf(u), on = SL && SL.has(u.id), f = fieldsOf(u);
     return '<article class="uc" style="--i:' + i + ';--cue:' + (i % 6) + '">' +
@@ -218,7 +221,7 @@
         (u.ranked ? '<span class="rankpill">' + ICON.award + '#' + esc(u.rank) + ' in Finland</span>' : '') +
       '</div>' +
       '<div class="uc__body">' +
-        '<h3>' + esc(u.name) + '</h3>' +
+        '<h3>' + (US && usFound ? US.mark(u.name, usFound) : esc(u.name)) + '</h3>' +
         numsHtml(u) +
         '<div class="uc__fields">' + f.slice(0, 3).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') +
           (f.length > 3 ? '<span class="uc__more">+' + (f.length - 3) + '</span>' : '') + '</div>' +
@@ -289,6 +292,8 @@
 
     var params = new URLSearchParams(location.search);
     ['q', 'type', 'field', 'city', 'sort'].forEach(function (k) { if (params.get(k)) state[k] = params.get(k); });
+    // while searching, best match first, unless a sort was picked (or came in the link)
+    var sortPicked = !!params.get('sort'), usHint = $('[data-us-hint]');
 
     function hay(u) {
       if (u.__hay === undefined) {
@@ -334,9 +339,12 @@
         if (state.type === 'uas' && !isUas(u)) return false;
         if (state.field && fieldsOf(u).indexOf(state.field) < 0) return false;
         if (state.city && cityOf(u) !== state.city) return false;
-        return !q || hay(u).indexOf(q) > -1;
+        return !!US || !q || hay(u).indexOf(q) > -1;
       });
-      rows.sort(function (a, b) {
+      usFound = US ? US.find(rows, state.q) : null;
+      if (usFound) rows = usFound.list;
+      var best = !!(usFound && usFound.toks.length && !sortPicked);
+      if (!best) rows.sort(function (a, b) {
         if (state.sort === 'name') return a.name.localeCompare(b.name);
         if (state.sort === 'programmes') return Number(b.programmes) - Number(a.programmes);
         return (a.rank || 999) - (b.rank || 999);
@@ -365,6 +373,7 @@
       $$('[data-field-chip]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-field-chip') === state.field); });
       $$('[data-city-tile]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-city-tile') === state.city ? 'true' : 'false'); });
       if (clearBtn) clearBtn.hidden = !state.q;
+      if (usHint && US) usHint.textContent = US.status(rows.length, usFound, best);
       syncUrl();
     }
     function toResults() { $('[data-results]').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
@@ -381,7 +390,11 @@
     if (search) {
       search.value = state.q;
       var t = 0;
-      search.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { state.q = search.value.trim(); render(); }, 90); });
+      search.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { if (!state.q) sortPicked = false; state.q = search.value.trim(); render(); }, 90); });
+      // quick course chips (uni-search.js); this page already has its own "/" key and ?q= links
+      if (US) US.wire({ input: search, chips: $('[data-us-chips]'), slash: false, deepLink: false, run: function (q) {
+        state.q = q.trim(); sortPicked = false; render(); toResults();
+      } });
       search.addEventListener('keydown', function (e) { if (e.key === 'Enter') toResults(); });
       window.addEventListener('keydown', function (e) {
         if (e.key === '/' && document.activeElement !== search && !/input|textarea|select/i.test(document.activeElement.tagName) && !modalOpen()) {
@@ -395,7 +408,7 @@
       var b = e.target.closest('[data-field-opt]');
       if (b) { state.field = b.getAttribute('data-field-opt'); render(); }
     });
-    sortBtns.forEach(function (b) { b.addEventListener('click', function () { state.sort = b.getAttribute('data-sort-opt'); render(); }); });
+    sortBtns.forEach(function (b) { b.addEventListener('click', function () { state.sort = b.getAttribute('data-sort-opt'); sortPicked = true; render(); }); });
     if (activeBox) activeBox.addEventListener('click', function (e) {
       var c = e.target.closest('[data-clear-filter]');
       if (c) { var k = c.getAttribute('data-clear-filter'); state[k] = ''; if (k === 'q' && search) search.value = ''; render(); return; }
@@ -538,7 +551,7 @@
     if (!window.FI_PROGRAMMES) {
       list.innerHTML = '<p class="um__empty">Loading courses…</p>';
     } else if (!progs.length) {
-      list.innerHTML = '<p class="um__empty">Studyinfo lists no English-taught course for this institution right now. Our counsellors can check current intakes with you.</p>';
+      list.innerHTML = '<p class="um__empty">Our directory lists no English-taught course for this institution right now. Our counsellors can check current intakes with you.</p>';
     } else if (!rows.length) {
       list.innerHTML = '<p class="um__empty">No courses match those filters.</p>';
     } else {

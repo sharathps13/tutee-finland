@@ -340,21 +340,20 @@ conditions before any relaunch — both changed in January 2026.
       line falls back to matching the destination string. `resolve_country()` in
       `serverless/enquiry.py` accepts `finland`, `fi`, `fin` and `suomi`.
 
-## Placeholder testimonials
+## Student reviews
 
-The student testimonials on this page are illustrative placeholders written during
-development, not real reviews. They carry an "Illustrative examples" label and the
-`data-placeholder-content` attribute (on the section and on the menu links to it).
-`assets/js/placeholders.js` hides everything with that attribute on the live
-`*tutee.netlify.app` host, so the placeholders show only on localhost and deploy previews.
+The `#testimonials` cards quote genuine 5-star reviews from Tutee Connect's Google Business
+listing (https://maps.google.com/?cid=12091049584855982803), word for word: spelling as
+written, "…" marks a cut, names shortened to first name and initial. The fictional placeholders were replaced on 19 December 2026.
+The section and its menu links no longer carry `data-placeholder-content`, so they show on
+the live host.
 
-To publish genuine testimonials:
-
-1. Get each student's written permission to publish their words, first name, course and year.
-2. Replace the placeholder cards with those quotes. Do not edit what a student wrote.
-3. Delete the `.tc-illustrative` label and remove `data-placeholder-content` from the
-   section and its menu links.
-4. Do not add `Review` or `AggregateRating` structured data for your own testimonials.
+- No review on the listing mentions Finland (all 99 checked 19 December 2026), so the
+  cards use reviewers who name no destination country. Swap in Finland students' reviews
+  as they appear on Google, and update the chat assistant's review answer to match.
+- Best practice is still to ask each reviewer before featuring their words on the page.
+- Do not add `Review` or `AggregateRating` structured data for these reviews (Google treats
+  reviews a business shows about itself as self-serving).
 
 ## Analytics (off until configured)
 
