@@ -74,6 +74,87 @@
     if (document.readyState === 'complete') fn();
     else window.addEventListener('load', fn, { once: true });
   }
+  /* Run fn once the page is really on screen (first contentful paint; at the
+     latest after 3s). The first canvas drawing on a page waits for the
+     browser's graphics process, which is busy until then, so canvas effects
+     start after it instead of holding up the page. */
+  function afterPaint(fn) {
+    var done = false, t0 = 0, last = 0, good = 0;
+    // Then wait until frames arrive on time (three in a row, a second at most):
+    // straight after a first visit's paint the graphics process is still busy.
+    function settle() {
+      var now = performance.now();
+      good = last && now - last < 40 ? good + 1 : 0;
+      last = now;
+      if (good > 2 || now - t0 > 1000) setTimeout(fn, 0); else requestAnimationFrame(settle);
+    }
+    var go = function () { if (!done) { done = true; t0 = performance.now(); requestAnimationFrame(settle); } };
+    var types = window.PerformanceObserver && PerformanceObserver.supportedEntryTypes;
+    if (!types || types.indexOf('paint') < 0 || performance.getEntriesByName('first-contentful-paint').length) { go(); return; }
+    new PerformanceObserver(function (list, po) {
+      if (list.getEntriesByName('first-contentful-paint').length) { po.disconnect(); go(); }
+    }).observe({ type: 'paint', buffered: true });
+    setTimeout(go, 3000);
+  }
+  /* painter(kind, canvas, options, tell) hands a canvas to canvas-worker.js and
+     returns call(name, ...args) for its methods. The worker says first whether
+     it can draw 2D at all; if not (or if it can't start), the same file is
+     loaded as a normal script and draws on the page. Also used by reactbits.js. */
+  var painter = window.TCPainter = (function () {
+    var SRC = './assets/js/canvas-worker.js';
+    var state = 0, w = null, kinds = null, queue = [], hear = {}, ids = 0;   // state: 0 not started, 1 starting, 2 ready
+    function ready() { state = 2; var q = queue; queue = []; q.forEach(function (f) { f(); }); }
+    function onPage() {
+      if (w) { w.terminate(); w = null; }
+      var s = document.createElement('script');
+      s.src = SRC;
+      s.onload = function () { kinds = window.TCCanvas; ready(); };
+      document.head.appendChild(s);
+    }
+    function start() {
+      state = 1;
+      if (!window.Worker || !HTMLCanvasElement.prototype.transferControlToOffscreen) { onPage(); return; }
+      try { w = new Worker(SRC); } catch (e) { w = null; onPage(); return; }
+      w.onerror = function () { if (state === 1 && w) onPage(); };
+      w.onmessage = function (e) {
+        if (e.data === 'ok') ready();
+        else if (e.data === 'no') onPage();
+        else hear[e.data.id](e.data.tell);
+      };
+    }
+    function run(f) { if (state === 2) f(); else queue.push(f); }
+    return function (kind, canvas, o, tell) {
+      var id = ++ids, view = null;
+      hear[id] = tell || function () {};
+      if (!state) start();
+      run(function () {
+        if (!w) { view = kinds[kind](canvas, o, hear[id]); return; }
+        var off = canvas.transferControlToOffscreen();
+        w.postMessage({ id: id, kind: kind, canvas: off, o: o }, [off]);
+      });
+      return function (name) {
+        var args = Array.prototype.slice.call(arguments, 1);
+        run(function () { if (w) w.postMessage({ id: id, call: name, args: args }); else view[name].apply(null, args); });
+      };
+    };
+  })();
+  /* Run fn once the parts held back for the first paint are let go (early.js). */
+  function whenShown(fn) {
+    if (!/\bis-early/.test(document.documentElement.className)) { fn(); return; }
+    window.addEventListener('tc:shown', function () { setTimeout(fn, 0); }, { once: true });
+  }
+  /* Run fn once when el comes within three screens. For code that measures a
+     section below the fold: those sections are skipped by the browser until
+     they are near (finland.css, Phase 15), and measuring one lays it out, so
+     doing it while the page loads would undo the saving. */
+  function onceNear(el, fn) {
+    if (!('IntersectionObserver' in window)) { fn(); return; }
+    var io = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return;
+      io.disconnect(); fn();
+    }, { rootMargin: '300% 0px' });
+    io.observe(el);
+  }
   /* Decode a photo off the main thread before it is first shown, so a wipe
      or a cube turn never stalls on decoding. */
   function preDecode(img) {
@@ -119,6 +200,7 @@
             seen.push(sec);
             $$('img', sec).forEach(function (im) {
               if (im.hasAttribute('data-defer-src') || /^data:/.test(im.getAttribute('src') || '')) return;
+              if (im.closest('.fhw__panel:not(.is-on)')) return;   // a closed tab: loads when it is opened
               if (im.loading === 'lazy') im.loading = 'eager';
               if (im.complete) preDecode(im);
               else im.addEventListener('load', function () { preDecode(im); }, { once: true });
@@ -133,7 +215,7 @@
           if (window.requestIdleCallback) requestIdleCallback(warm); else setTimeout(warm, 300);
         });
       }, { rootMargin: '300% 0px' });
-      $$('#services, #universities, #scholarships, #relocate, #family, #testimonials, #faq, .footer').forEach(function (s) { sio.observe(s); far.observe(s); });
+      $$('#life, #how, #services, #universities, #scholarships, #relocate, #family, #testimonials, #faq, #contact, .tcf').forEach(function (s) { sio.observe(s); far.observe(s); });
     });
   }
   function initDeferredMedia() {
@@ -161,7 +243,7 @@
   /* In-page links: sections below the fold use content-visibility: auto
      (finland.css, Phase 15), so until they have been drawn once their height
      is an estimate. A long smooth scroll can therefore end a little off its
-     target. Once such a scroll comes to rest, aim once more (at most twice);
+     target. Once such a scroll comes to rest, aim once more (a few times at most);
      any wheel, touch or key from the reader cancels this. */
   var aim = { el: null, tries: 0, t: 0 };
   function aimAt(el) { aim.el = el; aim.tries = 0; clearTimeout(aim.t); }
@@ -171,7 +253,7 @@
     var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     var off = el.getBoundingClientRect().top - pad;
     var atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    if (Math.abs(off) > 3 && !(atEnd && off > 0) && aim.tries < 2) {
+    if (Math.abs(off) > 3 && !(atEnd && off > 0) && aim.tries < 4) {
       aim.tries++;
       el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
     } else aim.el = null;
@@ -183,7 +265,10 @@
       var el = id && document.getElementById(id);
       if (el) aimAt(el);
     });
-    window.addEventListener('scroll', function () {
+    // Browsers that say when a scroll has ended are taken at their word. A pause
+    // between scroll events (the fallback) can also be a slow device mid-scroll.
+    if ('onscrollend' in window) document.addEventListener('scrollend', function () { if (aim.el) settleAim(); });
+    else window.addEventListener('scroll', function () {
       if (!aim.el) return;
       clearTimeout(aim.t);
       aim.t = setTimeout(settleAim, 160);   // scrolling has stopped
@@ -191,6 +276,24 @@
     ['wheel', 'touchstart', 'keydown'].forEach(function (ev) {
       window.addEventListener(ev, function () { aim.el = null; clearTimeout(aim.t); }, { passive: true });
     });
+  }
+  /* A page opened at a #section (the directory links to ./#contact): the hero
+     grows and sections get their real height while the page loads, which moves
+     the target. Keep it under the header until 1.5s after load, or until the
+     reader does something. */
+  function holdHash() {
+    var el = null, stop = false, end = Infinity;
+    try { el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* not a section */ }
+    if (!el) return;
+    ['wheel', 'touchstart', 'keydown', 'pointerdown', 'hashchange'].forEach(function (ev) {
+      window.addEventListener(ev, function () { stop = true; }, { passive: true, once: true });
+    });
+    afterLoad(function () { end = performance.now() + 1500; });
+    (function hold() {
+      if (stop) return;
+      el.scrollIntoView({ behavior: 'instant' });
+      if (performance.now() < end) setTimeout(hold, 120);
+    })();
   }
   function scrollToId(id) {
     var el = document.getElementById(id);
@@ -204,9 +307,16 @@
   var fx = (function () {
     var canvas = $('[data-fx]');
     if (!canvas || !canvas.getContext || reduceMotion) return { spark: function () {}, confetti: function () {} };
-    var ctx = canvas.getContext('2d'), parts = [], running = false, dpr = 1;
+    var ctx = null, parts = [], running = false, dpr = 1, stale = true;
     var COLORS = ['#003580', '#ffffff', '#2fe3b4', '#6c8cff', '#f2a93b', '#7a0f14'];
+    // The overlay covers the whole screen, so it only exists while something
+    // is flying: it is sized at the first spark (measuring the window while
+    // the page loads forced a full layout) and hidden again when the last
+    // piece lands, so scrolling never has to blend it in.
+    canvas.style.display = 'none';
     function size() {
+      stale = false;
+      ctx = ctx || canvas.getContext('2d');
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -234,11 +344,16 @@
           ctx.restore();
         }
       });
-      if (parts.length) requestAnimationFrame(loop); else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+      if (parts.length) requestAnimationFrame(loop); else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); canvas.style.display = 'none'; }
     }
-    function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
-    size();
-    window.addEventListener('resize', size);
+    function kick() {
+      if (running) return;
+      running = true;
+      if (stale) size();
+      canvas.style.display = '';
+      requestAnimationFrame(loop);
+    }
+    window.addEventListener('resize', function () { if (running) size(); else stale = true; });
     return {
       spark: function (x, y) {
         for (var i = 0; i < 8; i++) parts.push({ kind: 'spark', x: x, y: y, a: i / 8 * Math.PI * 2, len: 26, life: 22, max: 22 });
@@ -276,6 +391,8 @@
     var ids = dots.map(function (d) { return d.getAttribute('data-dot'); });
     var sections = ids.map(function (id) { return document.getElementById(id); });
     var ticking = false;
+    // Where the browser can tie the bar to scrolling by itself (finland.css), it is left alone here.
+    if (bar && !reduceMotion && window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()')) bar = null;
 
     var hp = $('[data-hp]');
     function update() {
@@ -314,7 +431,7 @@
       if (!ticking) { ticking = true; requestAnimationFrame(update); }
     }, { passive: true });
     window.addEventListener('resize', update);
-    update();
+    ticking = true; requestAnimationFrame(update);   // the first check waits for the frame's own layout
   }
 
   /* ------------------------------------------------------------------ *
@@ -528,6 +645,44 @@
         track.appendChild(c);
       });
     });
+  }
+
+  /* Student stories on phones: one large quote at a time, chosen from the row
+     of initials or by swiping. Nothing moves until the visitor does. Wider
+     screens keep the moving wall and never show the picker (finland.css). */
+  function initStories() {
+    var wall = $('#testimonials .wall');
+    if (!wall) return;
+    var quotes = $$('.quote', wall).filter(function (q) { return q.getAttribute('aria-hidden') !== 'true'; });
+    if (quotes.length < 2) return;
+    var pick = document.createElement('div'), cur = 0, sx = null, sy = 0;
+    pick.className = 'story-pick';
+    pick.setAttribute('role', 'group');
+    pick.setAttribute('aria-label', 'Choose a student');
+    var btns = quotes.map(function (q, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = $('.quote__av', q).textContent;
+      b.setAttribute('aria-label', 'Review by ' + $('.quote__who b', q).textContent);
+      b.addEventListener('click', function () { show(i); });
+      pick.appendChild(b);
+      return b;
+    });
+    function show(i) {
+      cur = (i + quotes.length) % quotes.length;
+      quotes.forEach(function (q, k) { q.classList.toggle('is-on', k === cur); });
+      btns.forEach(function (b, k) { b.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); });
+    }
+    wall.addEventListener('touchstart', function (e) { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+    wall.addEventListener('touchend', function (e) {
+      if (sx == null) return;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) show(cur + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    wall.classList.add('has-pick');
+    wall.parentNode.insertBefore(pick, wall.nextSibling);
+    show(0);
   }
 
   /* Scroll-velocity rails: drift constantly, speed up with scroll and flip
@@ -855,8 +1010,8 @@
    * snow, petals, fireflies) that the cursor stirs and a click gusts.
    * ------------------------------------------------------------------ */
   function seasonFx(canvas) {
-    var ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx) return null;
+    if (!canvas.getContext) return null;
+    var ctx = null;   // opened by the first resize(), when the section is near
     var W = 0, H = 0, dpr = 1, kind = 0, parts = [], t = 0;
     var DENSITY = [26, 0, 34, 0];                 // by kind: autumn leaves, winter (video), spring petals, summer (moving photo)
     var LEAF = ['#e2582a', '#f2a93b', '#c8321e', '#f4c04a', '#b5461d'];
@@ -869,7 +1024,7 @@
       x.fillStyle = g; x.fillRect(0, 0, z, z);
       return c;
     }
-    var SNOW = sprite('255,255,255'), FLY = sprite('255,214,120');
+    var SNOW = null, FLY = null;   // drawn when first needed
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
     function spawn(k, x, y) {
@@ -883,6 +1038,7 @@
     }
     function target() { return Math.round(DENSITY[kind] * Math.min(1.4, W * H / 360000)); }
     function resize() {
+      ctx = ctx || canvas.getContext('2d');
       var r = canvas.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = r.width; H = r.height;
@@ -918,10 +1074,10 @@
         if (p.a <= 0) continue;
         if (p.k === 1) {
           ctx.globalAlpha = p.a * 0.9;
-          ctx.drawImage(SNOW, p.x - p.s * 2, p.y - p.s * 2, p.s * 4, p.s * 4);
+          ctx.drawImage(SNOW = SNOW || sprite('255,255,255'), p.x - p.s * 2, p.y - p.s * 2, p.s * 4, p.s * 4);
         } else if (p.k === 3) {
           ctx.globalAlpha = p.a * (0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + p.ph)));
-          ctx.drawImage(FLY, p.x - p.s * 3, p.y - p.s * 3, p.s * 6, p.s * 6);
+          ctx.drawImage(FLY = FLY || sprite('255,214,120'), p.x - p.s * 3, p.y - p.s * 3, p.s * 6, p.s * 6);
         } else {
           ctx.save();
           ctx.translate(p.x, p.y); ctx.rotate(p.r);
@@ -940,6 +1096,7 @@
       resize: resize,
       // A season without particles (winter and summer) leaves the canvas cleared and idle.
       frame: function (dt) {
+        if (!ctx) return;
         step(dt);
         if (!parts.length) { if (!blank) { ctx.clearRect(0, 0, canvas.width, canvas.height); blank = true; } return; }
         blank = false; draw();
@@ -1002,7 +1159,8 @@
     }
 
     var fx = reduceMotion ? null : seasonFx($('[data-ws-fx]', sec));
-    if (fx) fx.resize();
+    var near = false;
+    if (fx) onceNear(sec, function () { near = true; fx.resize(); if (stage > -1) fx.season(Number(figs[stage].getAttribute('data-ws-kind')) || 0, true); });
 
     function countUp(panel, quick) {
       var el = $('[data-ws-num]', panel), to = Number(el.getAttribute('data-ws-num'));
@@ -1030,9 +1188,11 @@
       // Close the incoming photo first (it may still be fully open underneath as the
       // previous season), so the wipe replays on every change, then commit the origin.
       fig.classList.remove('is-prev', 'is-on');
-      void fig.offsetWidth;
+      if (!quick) void fig.offsetWidth;
       figs.forEach(function (f, k) { f.classList.toggle('is-prev', k === prev); f.classList.toggle('is-on', k === i); });
-      if (quick) { void fig.offsetWidth; fig.style.transition = ''; }
+      // Two frames without a transition, rather than measuring the section here:
+      // the first season is set while the page is still loading.
+      if (quick) requestAnimationFrame(function () { requestAnimationFrame(function () { fig.style.transition = ''; }); });
       if (bar) bar.style.width = ((i + 1) / N * 100) + '%';
       if (seen) countUp(panels[i], quick);
       sec.classList.toggle('is-film', !!$('[data-ws-vid]', fig));
@@ -1089,16 +1249,20 @@
     }, { passive: false });
     if (pinned()) show(stageForScroll(), true);
 
-    // Swipe the window (touch) to move through the year.
+    // Swipe the window (touch) to move through the year. On phones the story
+    // sits below the photo, so a swipe on either one counts.
     var sx = null, sy = 0;
-    win.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') { sx = e.clientX; sy = e.clientY; } });
-    win.addEventListener('pointerup', function (e) {
-      if (sx == null) return;
-      var dx = e.clientX - sx, dy = e.clientY - sy;
-      sx = null;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { lastPointer = null; goTo(stage + (dx < 0 ? 1 : -1)); sec.classList.add('is-stirred'); }
+    [win, $('.ws__panels', sec)].forEach(function (zone) {
+      if (!zone) return;
+      zone.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') { sx = e.clientX; sy = e.clientY; } });
+      zone.addEventListener('pointerup', function (e) {
+        if (sx == null) return;
+        var dx = e.clientX - sx, dy = e.clientY - sy;
+        sx = null;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { lastPointer = null; goTo(stage + (dx < 0 ? 1 : -1)); sec.classList.add('is-stirred'); }
+      });
+      zone.addEventListener('pointercancel', function () { sx = null; });
     });
-    win.addEventListener('pointercancel', function () { sx = null; });
 
     function local(e) {
       var r = win.getBoundingClientRect();
@@ -1140,7 +1304,7 @@
     }
     if (fx) {
       var rt = 0;
-      window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fx.resize, 120); });
+      window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (near) fx.resize(); }, 120); });
       document.addEventListener('visibilitychange', sync);
       document.addEventListener('visibilitychange', syncVideos);
     }
@@ -1660,7 +1824,9 @@
     });
     function set(sel_, text) { var n = $(sel_, root); if (n) n.textContent = text; }
     // The big letters grow to fill the card's width (capped for short names).
+    var near = false;
     function fitBig() {
+      if (!near) return;
       big.style.fontSize = '';
       var room = front.clientWidth * 0.84, w = big.scrollWidth, fs = parseFloat(getComputedStyle(big).fontSize);
       if (w && room) big.style.fontSize = Math.min(fs * room / w, front.clientWidth * 0.24).toFixed(1) + 'px';
@@ -1683,7 +1849,7 @@
         li.style.order = ok ? u.i : 100 + u.i;
         if (ok) shown++;
       });
-      var album = stamps[0] && stamps[0].closest('ol, ul');
+      var album = near && stamps[0] && stamps[0].closest('ol, ul');
       if (album && album.scrollLeft) album.scrollTo({ left: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
       set('[data-pc-count]', shown + ' shown');
       if (!matches(data[sel])) { var first = data.filter(matches)[0]; if (first) select(first.i); }
@@ -1809,6 +1975,7 @@
     var ft = 0;
     window.addEventListener('resize', function () { clearTimeout(ft); ft = setTimeout(fitBig, 150); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBig);
+    onceNear(root, function () { near = true; fitBig(); });
   }
 
 
@@ -1930,8 +2097,12 @@
       sx = null;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) slide(active + (dx < 0 ? 1 : -1));
     }, { passive: true });
-    build();
-    go(0);
+    // The first card is open from the start; the route is measured and drawn
+    // when the section comes near.
+    var near = false;
+    steps.forEach(function (s, k) { s.classList.toggle('is-on', k === 0); });
+    onceNear(root, function () { near = true; build(); go(0); watch(); });
+    function watch() {
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
         inView = es[0].isIntersecting;
@@ -1944,9 +2115,11 @@
         tour();
       }, { threshold: 0.3 }).observe(root);
     } else { drawn = true; line.style.strokeDashoffset = 0; }
+    }
     var rt = 0;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { build(); aim = pos; }, 150); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { build(); aim = pos; });
+    function rebuild() { if (near) { build(); aim = pos; } }
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(rebuild, 150); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(rebuild);
   }
 
 
@@ -1976,7 +2149,9 @@
     var N = tabs.length, idx = 0, t = 0, last = 0, raf = 0, inView = false, hover = false, MS = 7000;
     // The countdown runs on the tab strip alone, so each frame restyles a few bars, not the whole card.
     var strip = tabs[0].parentNode;
+    var near = false;
     function placePill() {
+      if (!near) return;
       var tb = tabs[idx], box = tb.parentNode;
       box.style.setProperty('--px', tb.offsetLeft + 'px');
       box.style.setProperty('--pw', tb.offsetWidth + 'px');
@@ -2027,6 +2202,7 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; sync(); }, { threshold: 0.4 }).observe(root);
     $('[data-fv-cta]').addEventListener('click', function () { setDestination('Family permit help: ' + tabs[idx].textContent.trim().toLowerCase()); });
     go(0, true);
+    onceNear(root, function () { near = true; placePill(); });
   }
 
 
@@ -2186,6 +2362,10 @@
   /* ------------------------------------------------------------------ *
    * Lead forms → /api/enquiry
    * ------------------------------------------------------------------ */
+  // The India page and the UAE page (region.js) each give their own office's number.
+  var UAE = !!window.tcRegion && window.tcRegion.get() === 'ae';
+  var OFFICE = UAE ? { code: '+971', wa: 'https://wa.me/971553799068', example: '+971 55 123 4567' }
+    : { code: '+91', wa: 'https://wa.me/917358364959', example: '+91 98765 43210' };
   var COUNTRY_CODES = [
     ['AE', '+971'], ['AF', '+93'], ['AR', '+54'], ['AT', '+43'], ['AU', '+61'], ['BD', '+880'], ['BE', '+32'], ['BR', '+55'],
     ['CH', '+41'], ['CL', '+56'], ['CN', '+86'], ['CO', '+57'], ['DE', '+49'], ['DK', '+45'], ['DZ', '+213'], ['EG', '+20'],
@@ -2201,7 +2381,7 @@
 
   function fillCountryCodes() {
     $$('[data-cc]').forEach(function (sel) {
-      var current = sel.value || '+91';
+      var current = sel.value || OFFICE.code;
       sel.innerHTML = COUNTRY_CODES.map(function (c) {
         return '<option value="' + c[1] + '"' + (c[1] === current ? ' selected' : '') + '>' + c[0] + ' ' + c[1] + '</option>';
       }).join('');
@@ -2394,7 +2574,7 @@
         delete data.phone_number;
         data.page = enquiryPage();
         if (window.TCShortlist) data.shortlist = window.TCShortlist.all().map(function (x) { return x.name; }).join(', ');
-        Object.keys(UTM).forEach(function (k) { data[k] = UTM[k]; });
+        initUtm(); Object.keys(UTM).forEach(function (k) { data[k] = UTM[k]; });
 
         if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
         fetch(ENQUIRY_ENDPOINT, {
@@ -2567,8 +2747,12 @@
     var fab = $('[data-slfab]'), SL = window.TCShortlist;
     if (!fab || !SL) return;
     var count = $('[data-slfab-count]', fab), label = $('[data-slfab-label]', fab);
-    var prev = null, addedTimer = 0, SEEN = 'tcSlfabSeen', seen = false;
-    try { seen = sessionStorage.getItem(SEEN) === '1'; } catch (e) { /* storage blocked */ }
+    var prev = null, addedTimer = 0, SEEN = 'tcSlfabSeen', seen = null;
+    // Read only once something is shortlisted (session storage is slow to open).
+    function wasSeen() {
+      if (seen === null) { seen = false; try { seen = sessionStorage.getItem(SEEN) === '1'; } catch (e) { /* storage blocked */ } }
+      return seen;
+    }
     function normal(n) { return n + (n === 1 ? ' university' : ' universities') + ' shortlisted'; }
     function play(cls) {
       if (reduceMotion) return;
@@ -2584,7 +2768,7 @@
       var removed = prev ? prev.some(function (id) { return ids.indexOf(id) < 0; }) : false;
       fab.hidden = n === 0;
       count.textContent = n;
-      fab.classList.toggle('is-idle', n > 0 && !seen);
+      fab.classList.toggle('is-idle', n > 0 && !wasSeen());
       if (added.length) {
         clearTimeout(addedTimer);
         label.textContent = 'Added: ' + added[added.length - 1].name;
@@ -2616,7 +2800,7 @@
    * country-code list adds flags (or ISO badges where the OS can't draw
    * flag emoji), country names and a search box.
    * ------------------------------------------------------------------ */
-  var DD_NAMES = (function () { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+  var DD_NAMES;   // opened on first use: loading the language data takes a moment
   function ddFlag(iso) {
     iso = (iso || '').slice(0, 2).toUpperCase();
     if (iso === 'UK') iso = 'GB';
@@ -2625,6 +2809,7 @@
     return '<img class="dd__flagimg" src="./assets/img/flags/' + iso.toLowerCase() + '.svg" alt="" width="22" height="16">';
   }
   function ddCountry(label) {   // "US/CA" -> "United States / Canada"
+    if (DD_NAMES === undefined) { try { DD_NAMES = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { DD_NAMES = null; } }
     if (!DD_NAMES) return label;
     return label.split('/').map(function (c) { var n = c === 'UK' ? 'GB' : c; try { return DD_NAMES.of(n) || c; } catch (e) { return c; } }).join(' / ');
   }
@@ -2779,7 +2964,11 @@
     } catch (e) { /* storage unavailable */ }
     return out;
   }
-  var UTM = utm();
+  // Read in an idle moment (opening session storage waits on the disk), or by
+  // the form if it is sent before that.
+  var UTM = null;
+  function initUtm() { UTM = UTM || utm(); }
+  idleTask(initUtm);
 
   /* ------------------------------------------------------------------ *
    * Tutee AI counsellor (scripted answers + lead capture)
@@ -2903,7 +3092,7 @@
       }
       if (stage === 'asking_phone') {
         if (!PHONE_RE.test(text.replace(/\D/g, '')))
-          return later(function () { push('assistant', "That doesn't look like a valid phone number. Please enter a valid number (e.g., +91 98765 43210), or type *cancel*."); }, 500);
+          return later(function () { push('assistant', "That doesn't look like a valid phone number. Please enter a valid number (e.g., " + OFFICE.example + "), or type *cancel*."); }, 500);
         lead.phone = text; stage = 'asking_email';
         return later(function () { push('assistant', 'Got it. Lastly, what is your **email address**?'); }, 600);
       }
@@ -2918,10 +3107,10 @@
           if (res && res.success) track('chat_lead', { form_location: 'Tutee AI chat', lead_id: res.lead_id || '' });
           push('assistant', res && res.success
             ? '✅ **Done!** An expert counsellor will contact you within one working day.\n\nAnything else I can help with in the meantime?'
-            : 'Sorry, that didn\'t go through. Please use the [evaluation form](#contact) or [WhatsApp us](https://wa.me/917358364959).');
+            : 'Sorry, that didn\'t go through. Please use the [evaluation form](#contact) or [WhatsApp us](' + OFFICE.wa + ').');
         }).catch(function () {
           setTyping(false);
-          push('assistant', 'Network error while sending. Please try the [evaluation form](#contact) or [WhatsApp us](https://wa.me/917358364959).');
+          push('assistant', 'Network error while sending. Please try the [evaluation form](#contact) or [WhatsApp us](' + OFFICE.wa + ').');
         });
         return;
       }
@@ -2942,7 +3131,7 @@
         }, Math.max(0, 450 - (Date.now() - t0)));
       }).catch(function () {
         setTyping(false);
-        push('assistant', 'Sorry, something went wrong on my side. You can always [WhatsApp us](https://wa.me/917358364959).');
+        push('assistant', 'Sorry, something went wrong on my side. You can always [WhatsApp us](' + OFFICE.wa + ').');
       });
     }
     function syncSend() { sendBtn.disabled = !input.value.trim(); }
@@ -3011,14 +3200,14 @@
     var pin = $('.hp__pin', sec), canvas = $('[data-hp-canvas]', sec), tip = $('[data-hp-tip]', sec);
     var steps = $$('[data-hp-step]', sec), ticks = $$('[data-hp-tick]', sec), clock = $('[data-hp-clock]', sec);
     var bgs = $$('[data-hp-bg]', sec);
-    var ctx = canvas.getContext && canvas.getContext('2d');
+    var paint = null;   // the snow, drawn by canvas-worker.js
 
     function tickClock() {
       try { clock.textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit' }).format(new Date()); }
       catch (e) { /* keep the placeholder */ }
     }
     if (clock) { tickClock(); setInterval(tickClock, 20000); }
-    if (!ctx) return;
+    if (!canvas.getContext) return;
     var live = !reduceMotion;
     if (live) sec.classList.add('is-live');
 
@@ -3036,12 +3225,9 @@
     }
 
     var STAGES = 5, lite = lowPower;
-    var W = 0, H = 0, dpr = 1, N = 0, parts = [], shapes = [], cities = [];
-    var outline = [], STEP = 200;   // px of scroll per stage: two wheel notches
-    // Where each number chapter's text sits, so it can be traced in green
-    // over its snow (the dots alone read poorly on bright photos).
-    var glyphs = [], outShown = 0, outAt = 0;
-    var stage = -1, mapShown = 0, mapAt = 0, mouse = { x: -9999, y: -9999 }, hover = -1, time = 0;
+    var W = 0, H = 0, dpr = 1, N = 0, shapes = [], cities = [];
+    var STEP = 200;   // px of scroll per stage: two wheel notches
+    var stage = -1, mapOn = false, mouse = { x: -9999, y: -9999 }, hover = -1;
 
     // Shapes are rasterised at half resolution (a quarter of the pixels to
     // read back): the points sit at least 2px apart, so nothing is lost.
@@ -3063,14 +3249,17 @@
         }
       }
       for (var i = pts.length - 1; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
-      return pts.length ? pts : [[box.x + w / 2, box.y + h / 2]];
+      if (!pts.length) pts = [[box.x + w / 2, box.y + h / 2]];
+      var flat = new Float32Array(pts.length * 2);   // x, y, x, y, ...
+      pts.forEach(function (q, k) { flat[k * 2] = q[0]; flat[k * 2 + 1] = q[1]; });
+      return flat;
     }
     function mapShape(box) {
       var mw = (31.7 - LON0) * KX, mh = LAT0 - 59.7;
       var s = Math.min(box.w / mw, box.h / mh), ox = box.x + (box.w - mw * s) / 2, oy = box.y + (box.h - mh * s) / 2;
       var P = function (lon, lat) { return [ox + (lon - LON0) * KX * s, oy + (LAT0 - lat) * s]; };
       cities = FI_CITIES.map(function (c) { var q = P(c[1], c[2]); return { name: c[0], x: q[0], y: q[1] }; });
-      outline = FI_OUTLINE.map(function (pt) { return P(pt[0], pt[1]); });
+      paint('map', cities, FI_OUTLINE.map(function (pt) { return P(pt[0], pt[1]); }));
       return sample(box, function (x) {
         x.beginPath();
         FI_OUTLINE.forEach(function (pt, i) { var q = P(pt[0], pt[1]); x[i ? 'lineTo' : 'moveTo'](q[0] - box.x, q[1] - box.y); });
@@ -3084,16 +3273,37 @@
         x.font = '700 ' + fsz + 'px Quicksand, system-ui, sans-serif';
         x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText(text, w / 2, h / 2 + fsz * 0.04);
-        glyphs[k] = { text: text, size: fsz, x: box.x + w / 2, y: box.y + h / 2 + fsz * 0.04 };
+        traceText(text, fsz, box.x + w / 2, box.y + h / 2 + fsz * 0.04, k);
       });
+    }
+    /* Each number is also traced in green over its snow (the dots alone read
+       poorly on bright photos). The outline needs the page's font, so it is
+       stroked here, once, on the snow canvas's own pixel grid. */
+    function traceText(text, size, x, y, k) {
+      var font = '700 ' + size + 'px Quicksand, system-ui, sans-serif';
+      var m = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); m.font = font;
+      var hw = m.measureText(text).width / 2 + 12, hh = size * 0.75 + 12;
+      var x0 = Math.floor((x - hw) * dpr), y0 = Math.floor((y - hh) * dpr), cw = Math.ceil(hw * 2 * dpr) + 1, ch = Math.ceil(hh * 2 * dpr) + 1;
+      var layers = [8, 2.2].map(function (line) {
+        var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        var g = c.getContext('2d', { willReadFrequently: true });
+        g.setTransform(dpr, 0, 0, dpr, -x0, -y0);
+        g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.strokeStyle = '#2fe3b4'; g.lineWidth = line; g.strokeText(text, x, y);
+        return g.getImageData(0, 0, cw, ch);
+      });
+      paint('glyph', k, layers[0], layers[1], x0, y0);
     }
 
     function layout() {
+      paint = paint || painter('snow', canvas, {}, function (m) {
+        if ('map' in m) mapOn = m.map;
+        // Frames keep running long once the intro has settled: lighten the snow for good.
+        if (m.slow && !lite) { lite = true; layout(); goTo(stage, true); }
+      });
       var r = pin.getBoundingClientRect();
       W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       var mobile = W < 860;
       // Phones: the map and numbers fill the space between the top row and the
       // tallest chapter's copy, so the snow never runs behind the text.
@@ -3106,17 +3316,9 @@
       var mapBox = mobile ? { x: W * 0.08, y: top, w: W * 0.84, h: room } : { x: W * 0.5, y: H * 0.09, w: W * 0.44, h: H * 0.84 };
       var txtBox = mobile ? { x: W * 0.05, y: top + room * 0.12, w: W * 0.9, h: room * 0.76 } : { x: W * 0.55, y: H * 0.26, w: W * 0.39, h: H * 0.46 };
       // Enough snow to draw the shapes crisply, capped so big screens stay smooth.
-      var n = Math.round(clamp(W * H / 680, mobile ? 480 : 700, 1500) * (lite ? 0.6 : 1));
-      if (n !== N) {
-        N = n; parts = [];
-        for (var i = 0; i < N; i++) {
-          parts.push({ x: Math.random() * W, y: Math.random() * H, mode: 'fall',
-            fx: 0, fy: 0, tx: 0, ty: 0, cx: 0, cy: 0, t0: 0, dur: 1,
-            fall: 14 + Math.random() * 30, sway: Math.random() * 6.28,
-            tw: 0.6 + Math.random() * 1.6, g: Math.random() < 0.16, r: 0.8 + Math.random() * 0.9 });
-        }
-      }
-      glyphs = []; textBox = txtBox;
+      N = Math.round(clamp(W * H / 680, mobile ? 480 : 700, 1500) * (lite ? 0.6 : 1));
+      paint('size', W, H, dpr, N, lite);
+      textBox = txtBox;
       shapes = [mapShape(mapBox), null, null, null, null];
       queueTexts();
     }
@@ -3132,149 +3334,13 @@
       [1, 2, 3].forEach(function (k) { idleTask(function () { if (gen === textGen) shapeAt(k); }); });
     }
 
-    var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
-
-    /* Send every particle to stage k: a curved, staggered flight that
-       sweeps left to right across the shape. */
-    function goTo(k, now, quick) {
+    /* Move to chapter k: the snow flies to its shape, the copy, rail and photo follow. */
+    function goTo(k, quick) {
       stage = k;
-      var s = shapeAt(k), minX = W, maxX = 0;
-      if (s) s.forEach(function (q) { if (q[0] < minX) minX = q[0]; if (q[0] > maxX) maxX = q[0]; });
-      var span = Math.max(1, maxX - minX);
-      for (var i = 0; i < parts.length; i++) {
-        var p = parts[i], tx, ty;
-        if (s) {
-          var q = s[i % s.length], extra = i >= s.length;
-          tx = q[0] + (extra ? ((i * 7) % 5 - 2) * 0.6 : 0); ty = q[1] + (extra ? ((i * 3) % 5 - 2) * 0.6 : 0);
-        } else { tx = Math.random() * W; ty = Math.random() * H * 0.9 - H * 0.1; }
-        p.fx = p.x; p.fy = p.y; p.tx = tx; p.ty = ty;
-        var dx = tx - p.x, dy = ty - p.y, len = Math.hypot(dx, dy) || 1, bend = (Math.random() - 0.5) * Math.min(260, len * 0.6);
-        p.cx = (p.x + tx) / 2 - dy / len * bend; p.cy = (p.y + ty) / 2 + dx / len * bend;
-        var order = s ? (tx - minX) / span : Math.random();
-        // Start immediately; a tiny left-to-right offset keeps the wave without a pause.
-        p.t0 = now + (quick ? 0 : order * 0.08) * 1000;
-        p.dur = (quick ? 0.4 : 0.55 + Math.random() * 0.15) * 1000;
-        p.mode = 'fly';
-      }
-      if (k === 0) mapAt = now + (quick ? 0 : 1000);
-      outShown = 0; outAt = now + (quick ? 0 : 600);
+      paint('go', k, shapeAt(k) || null, !!quick);
       steps.forEach(function (st, i) { st.classList.toggle('is-on', i === k); });
       ticks.forEach(function (t, i) { t.parentNode.classList.toggle('is-on', i <= k); t.parentNode.classList.toggle('is-now', i === k); });
       bgs.forEach(function (b, i) { b.classList.toggle('is-on', i === k); });
-    }
-
-    function update(now, dt) {
-      time += dt;
-      for (var i = 0; i < parts.length; i++) {
-        var p = parts[i];
-        if (p.mode === 'fly') {
-          var t = clamp((now - p.t0) / p.dur, 0, 1), e = ease(t), u = 1 - e;
-          p.x = u * u * p.fx + 2 * u * e * p.cx + e * e * p.tx;
-          p.y = u * u * p.fy + 2 * u * e * p.cy + e * e * p.ty;
-          if (t >= 1) p.mode = shapes[stage] ? 'hold' : 'fall';
-        } else if (p.mode === 'hold') {
-          p.x = p.tx + Math.sin(time * p.tw + i) * 0.55;
-          p.y = p.ty + Math.cos(time * p.tw * 0.8 + i) * 0.55;
-        } else {
-          p.sway += dt * 0.8;
-          p.y += p.fall * dt; p.x += Math.sin(p.sway) * 0.25;
-          if (p.y > H + 8) { p.y = -8; p.x = Math.random() * W; }
-        }
-      }
-      var want = stage === 0 && now > mapAt ? 1 : 0;
-      mapShown += (want - mapShown) * Math.min(1, dt * (want ? 2.2 : 6));
-      var wantOut = glyphs[stage] && now > outAt ? 1 : 0;
-      outShown += (wantOut - outShown) * Math.min(1, dt * (wantOut ? 3 : 8));
-    }
-
-    /* Round, softly anti-aliased dots (pre-rendered once) instead of squares,
-       so the map stays crisp at any size. */
-    function dotSprite(rgb) {
-      var c = document.createElement('canvas'), z = 16, g;
-      c.width = c.height = z;
-      var x = c.getContext('2d');
-      g = x.createRadialGradient(z / 2, z / 2, 0, z / 2, z / 2, z / 2);
-      g.addColorStop(0, 'rgba(' + rgb + ',1)'); g.addColorStop(0.45, 'rgba(' + rgb + ',.95)'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
-      x.fillStyle = g; x.fillRect(0, 0, z, z);
-      return c;
-    }
-    var DOTS = [dotSprite('234,242,255'), dotSprite('125,243,211')];
-
-    // Lantern: snow near the cursor brightens gently; size and position never change.
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
-      var lantern = mouse.x > -999, R = 160, R2 = R * R;
-      for (var i = 0; i < parts.length; i++) {
-        var p = parts[i];
-        var a = 0.62 + 0.38 * Math.sin(time * p.tw * 2 + i), s = p.r * 2.6;
-        if (lantern) {
-          var dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
-          if (d2 < R2) { var k = 1 - Math.sqrt(d2) / R; a = Math.min(1, a + k * k * 0.35); }
-        }
-        ctx.globalAlpha = a;
-        ctx.drawImage(DOTS[p.g ? 1 : 0], p.x - s / 2, p.y - s / 2, s, s);
-      }
-      drawNetwork();
-      drawGlyph();
-      ctx.globalAlpha = 1;
-    }
-
-    // Green outline over the current number (36 / 2 YRS / 30 H).
-    function drawGlyph() {
-      var g = glyphs[stage];
-      if (!g || outShown < 0.01) return;
-      ctx.font = '700 ' + g.size + 'px Quicksand, system-ui, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#2fe3b4';
-      ctx.globalAlpha = 0.22 * outShown; ctx.lineWidth = 8; ctx.strokeText(g.text, g.x, g.y);
-      ctx.globalAlpha = 0.95 * outShown; ctx.lineWidth = 2.2; ctx.strokeText(g.text, g.x, g.y);
-    }
-
-    /* "Connect": lines of light trace from Helsinki to every campus city,
-       with pulses travelling along them, once the map has formed. */
-    function curve(a, b, i) {
-      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-      var bend = (i % 2 ? 1 : -1) * Math.min(60, len * 0.22);
-      return { cx: mx - dy / len * bend, cy: my + dx / len * bend };
-    }
-    function at(a, c, b, t) {
-      var u = 1 - t;
-      return [u * u * a.x + 2 * u * t * c.cx + t * t * b.x, u * u * a.y + 2 * u * t * c.cy + t * t * b.y];
-    }
-    function drawNetwork() {
-      if (mapShown < 0.01 || !cities.length) return;
-      if (outline.length) {
-        ctx.beginPath();
-        outline.forEach(function (q, i) { ctx[i ? 'lineTo' : 'moveTo'](q[0], q[1]); });
-        ctx.closePath();
-        ctx.globalAlpha = 0.1 * mapShown; ctx.fillStyle = '#2fe3b4'; ctx.fill();
-        ctx.globalAlpha = 0.95 * mapShown; ctx.strokeStyle = '#2fe3b4'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
-        // A wide faint stroke under the line gives the glow without canvas shadows (slow).
-        ctx.stroke();
-        ctx.globalAlpha = 0.22 * mapShown; ctx.lineWidth = 8; ctx.stroke(); ctx.lineWidth = 1.6;
-      }
-      var hub = cities[0], grow = clamp((performance.now() - mapAt) / 1600, 0, 1);
-      ctx.lineWidth = 1.1; ctx.strokeStyle = '#2fe3b4';
-      for (var i = 1; i < cities.length; i++) {
-        var c = cities[i], ctl = curve(hub, c, i), reach = clamp(grow * 1.4 - i * 0.04, 0, 1);
-        if (reach <= 0) continue;
-        ctx.globalAlpha = 0.32 * mapShown;
-        ctx.beginPath(); ctx.moveTo(hub.x, hub.y);
-        for (var s = 1; s <= 24; s++) { var q = at(hub, ctl, c, reach * s / 24); ctx.lineTo(q[0], q[1]); }
-        ctx.stroke();
-        if (reach >= 1) {
-          var pt = at(hub, ctl, c, (time * 0.32 + i * 0.17) % 1);
-          ctx.globalAlpha = 0.95 * mapShown; ctx.fillStyle = '#c9fff0';
-          ctx.beginPath(); ctx.arc(pt[0], pt[1], 2.1, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      cities.forEach(function (c, i) {
-        var on = i === hover, pulse = (time * 0.55 + i * 0.13) % 1;
-        ctx.globalAlpha = mapShown * (1 - pulse) * 0.6; ctx.strokeStyle = on ? '#ffd58f' : '#2fe3b4';
-        ctx.beginPath(); ctx.arc(c.x, c.y, (i ? 4 : 6) + pulse * (i ? 14 : 22), 0, Math.PI * 2); ctx.stroke();
-        ctx.globalAlpha = mapShown; ctx.fillStyle = on ? '#ffd58f' : (i ? '#2fe3b4' : '#ffffff');
-        ctx.beginPath(); ctx.arc(c.x, c.y, on ? 5 : (i ? 3.4 : 4.6), 0, Math.PI * 2); ctx.fill();
-      });
     }
 
     function stageForScroll() {
@@ -3284,18 +3350,16 @@
       return clamp(Math.floor(y / STEP), 0, STAGES - 1);
     }
 
-    layout();
     if (!live) {
       // Static: the map, fully formed, with its network drawn once.
-      parts.forEach(function (p, i) { var q = shapes[0][i % shapes[0].length]; p.x = q[0]; p.y = q[1]; p.mode = 'hold'; });
-      stage = 0; mapShown = 1; mapAt = -1e9;
-      draw();
-      window.addEventListener('resize', function () { layout(); parts.forEach(function (p, i) { var q = shapes[0][i % shapes[0].length]; p.x = q[0]; p.y = q[1]; }); draw(); });
+      var still = function () { layout(); paint('still', shapes[0]); };
+      still();
+      stage = 0;
+      window.addEventListener('resize', still);
       return;
     }
 
-    var startAt = performance.now();
-    var introDone = false;
+    var introDone = false, introDue = false;
     var scrollQueued = false;
     function onScroll() {
       // Off screen the chapter doesn't matter, and measuring the hero on every
@@ -3306,20 +3370,21 @@
       requestAnimationFrame(function () {
         scrollQueued = false;
         var k = stageForScroll();
-        if (k !== stage) goTo(k, performance.now());
+        if (k !== stage) goTo(k);
       });
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     var rt = 0;
     window.addEventListener('resize', function () {
       clearTimeout(rt);
-      rt = setTimeout(function () { layout(); goTo(introDone ? stageForScroll() : 0, performance.now(), true); }, 150);
+      rt = setTimeout(function () { layout(); goTo(introDone ? stageForScroll() : 0, true); }, 150);
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
       // Quicksand only changes the number shapes, so only they are rebuilt.
-      shapes[1] = shapes[2] = shapes[3] = null; glyphs = [];
+      if (!paint) return;   // nothing built yet
+      shapes[1] = shapes[2] = shapes[3] = null; paint('noGlyphs');
       queueTexts();
-      if (introDone && stage >= 1 && stage <= 3) goTo(stage, performance.now(), true);
+      if (introDone && stage >= 1 && stage <= 3) goTo(stage, true);
     });
 
     // While the hero is pinned, one wheel gesture moves exactly one chapter, so
@@ -3398,42 +3463,32 @@
         var r = pin.getBoundingClientRect();
         mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
         hover = -1;
-        if (mapShown > 0.5) cities.forEach(function (c, i) { if (Math.hypot(c.x - mouse.x, c.y - mouse.y) < 18) hover = i; });
+        if (mapOn) cities.forEach(function (c, i) { if (Math.hypot(c.x - mouse.x, c.y - mouse.y) < 18) hover = i; });
         if (hover > -1) {
           tip.textContent = cities[hover].name;
           tip.style.transform = 'translate(' + (cities[hover].x + 12) + 'px,' + (cities[hover].y - 12) + 'px)';
           tip.classList.add('is-on');
         } else tip.classList.remove('is-on');
+        if (paint) paint('pointer', mouse.x, mouse.y, hover);
       });
-      pin.addEventListener('pointerleave', function () { mouse.x = mouse.y = -9999; hover = -1; tip.classList.remove('is-on'); });
+      pin.addEventListener('pointerleave', function () { mouse.x = mouse.y = -9999; hover = -1; tip.classList.remove('is-on'); if (paint) paint('pointer', mouse.x, mouse.y, hover); });
     }
 
-    var running = false, raf = 0, last = 0, inView = true, slow = 0, seen = 0;
-    function frame(now) {
-      var dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
-      last = now;
-      // If frames keep running long once the intro has settled, lighten the snow for good.
-      if (!lite && introDone && dt < 0.05) {
-        seen++; if (dt > 0.022) slow++;
-        if (seen >= 120) { if (slow > 48) { lite = true; layout(); goTo(stage, now, true); } seen = slow = 0; }
-      }
-      // Intro: a moment of snowfall, then the snow gathers into Finland.
-      if (!introDone && now - startAt > 700) {
-        introDone = true;
-        goTo(stageForScroll(), now);
-      }
-      update(now, dt); draw();
-      if (running) raf = requestAnimationFrame(frame);
+    // Intro: a moment of snowfall, then the snow gathers into Finland.
+    function intro() {
+      if (introDone || !introDue || !inView || document.hidden) return;
+      introDone = true;
+      goTo(stageForScroll());
     }
-    function sync() {
-      var want = inView && !document.hidden;
-      if (want === running) return;
-      running = want; last = 0;
-      if (running) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
-    }
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { inView = e[0].isIntersecting; sync(); if (inView) onScroll(); }).observe(pin);
-    document.addEventListener('visibilitychange', sync);
-    sync();
+    var inView = true;
+    function sync() { paint('play', inView && !document.hidden); intro(); }
+    afterPaint(function () {
+      layout();
+      setTimeout(function () { introDue = true; intro(); }, 700);
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { inView = e[0].isIntersecting; sync(); if (inView) onScroll(); }).observe(pin);
+      document.addEventListener('visibilitychange', sync);
+      sync();
+    });
   }
 
   /* ------------------------------------------------------------------ *
@@ -3518,22 +3573,15 @@
   /* ------------------------------------------------------------------ *
    * Boot
    * ------------------------------------------------------------------ */
-  // The hero and page chrome start at once; everything else follows in the
-  // same order, in short slices (about 12ms each, back to back), so loading
+  // The hero and the header start at once; everything else follows in the
+  // same order, in short slices (about 5ms each, back to back), so loading
   // never blocks the main thread in one long task and the hero intro stays smooth.
-  initDeferredMedia();
-  initPreDecode();
-  initMarquees();
   initParticleHero();
   initScrollUi();
-  initDrawer();
-  initReveal();
-  initRotator();
-  initHeroPointer();
-  initOffscreenPause();
-  initAnchorSettle();
+  holdHash();
   var bootQueue = [
-    initSnow, initVelocityRails, initReasonStory, initSeasonStage, initServices, initHow,
+    initMarquees, initStories, initReveal, initDrawer, initAnchorSettle, initDeferredMedia, initPreDecode, initRotator, initHeroPointer, initOffscreenPause, initSnow,
+    function () { whenShown(initVelocityRails); }, function () { whenShown(initReasonStory); }, initSeasonStage, initServices, initHow,
     initServiceDeck, initPostcards, initNewsTicker, initFundingPlan, initFundingFocus,
     initFundingGuide, initJourneyRoute, initFamilyViews, initFamilySteps, initPointerFx,
     initAccordion, initFaqMore, initForms, initLeadFlow, initShortlistFab,
@@ -3541,7 +3589,7 @@
   ];
   (function runBootSlice() {
     var t0 = performance.now();
-    while (bootQueue.length && performance.now() - t0 < 12) {
+    while (bootQueue.length && performance.now() - t0 < 5) {
       var fn = bootQueue.shift();
       // One failing section must not stop the rest; the error still reaches the console.
       try { fn(); } catch (err) { setTimeout(function () { throw err; }); }

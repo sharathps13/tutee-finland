@@ -10,12 +10,18 @@ work — the stock `python3 -m http.server` binds IPv4 only, and on macOS
 
 Serves from this file's own directory, so it doesn't matter where you run it
 from. Sends no-cache headers so a browser reload always shows your latest edit.
+
+Follows the India / UAE rules in _redirects: open http://localhost:8000/?mock_country=AE
+to arrive as a visitor from the UAE (any other country gets the India page).
+Add --no-open to start it without opening a browser window.
 """
+import http.cookies
 import http.server
 import os
 import socket
 import socketserver
 import sys
+import urllib.parse
 import webbrowser
 
 try:
@@ -23,7 +29,10 @@ try:
 except (AttributeError, ValueError):
     pass
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+OPEN_BROWSER = '--no-open' not in sys.argv
+sys.argv = [a for a in sys.argv if a != '--no-open']
+ASKED = int(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('PORT') or 8000)
+PORT = ASKED
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -39,9 +48,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
+    def do_GET(self):
+        # the country rules in _redirects: the nf_country cookie (the visitor's own choice), else ?mock_country=
+        url = urllib.parse.urlsplit(self.path)
+        jar = http.cookies.SimpleCookie()
+        try:
+            jar.load(self.headers.get('Cookie', ''))
+        except http.cookies.CookieError:
+            pass
+        query = urllib.parse.parse_qsl(url.query, keep_blank_values=True)
+        country = (jar['nf_country'].value if 'nf_country' in jar else dict(query).get('mock_country', '')).upper()
+        to = {('/', 'AE'): '/uae', ('/uae', 'IN'): '/', ('/uae.html', 'IN'): '/'}.get((url.path, country))
+        if to:
+            self.send_response(302)
+            self.send_header('Location', to + ('?' + url.query if url.query else ''))
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        super().do_GET()
+
     def translate_path(self, path):
-        # Clean URLs like Netlify: /universities serves universities.html,
-        # because the pages link to the directory without the extension.
+        # like Netlify: /universities serves universities.html, /uae serves uae.html
         local = super().translate_path(path)
         if not os.path.exists(local) and os.path.isfile(local + '.html'):
             return local + '.html'
@@ -62,9 +89,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class DualStackServer(socketserver.ThreadingTCPServer):
     address_family = socket.AF_INET6
     daemon_threads = True
-    allow_reuse_address = True
+    request_queue_size = 128   # the default of 5 refuses files when a page asks for many at once
+    allow_reuse_address = os.name != 'nt'   # on Windows it would share a port another server is using
 
     def server_bind(self):
+        if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         # accept IPv4 connections on the same socket
         try:
             self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
@@ -95,17 +125,18 @@ if __name__ == '__main__':
     print('Tutee Connect Finland — serving %s' % ROOT)
     print('')
     print('  Home page:    %s' % url)
+    print('  UAE page:     %suae' % url)
     print('  Universities: %suniversities' % url)
     print('')
-    if PORT != (int(sys.argv[1]) if len(sys.argv) > 1 else 8000):
-        print('  (port %d was busy, used %d instead)' % (
-            int(sys.argv[1]) if len(sys.argv) > 1 else 8000, PORT))
+    if PORT != ASKED:
+        print('  (port %d was busy, used %d instead)' % (ASKED, PORT))
         print('')
     print('Leave this window open while you browse. Press Ctrl+C to stop.\n')
-    try:
-        webbrowser.open(url)
-    except Exception:
-        pass
+    if OPEN_BROWSER:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
     try:
         server.serve_forever()
     except KeyboardInterrupt:

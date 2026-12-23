@@ -14,7 +14,7 @@
   var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
   var reduceMotion = mq('(prefers-reduced-motion: reduce)');
   var SL = window.TCShortlist;
-  var APPLY_URL = './#contact';
+  var APPLY_URL = (window.tcRegion ? window.tcRegion.home() : './') + '#contact';   // the visitor's own home page (region.js)
   var all = (window.FI_UNIVERSITIES || []).slice();
 
   function esc(s) {

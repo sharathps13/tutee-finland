@@ -85,7 +85,63 @@
 }
 @media (prefers-reduced-motion:reduce){.tcf *{transition:none!important}}
 
+/* ---- India and UAE versions: each page shows its own office (<html data-region>, assets/js/region.js) ---- */
+html[data-region="ae"] [data-region-only="in"],html:not([data-region="ae"]) [data-region-only="ae"]{display:none!important}
+.tcf-region{margin-top:12px!important;font-size:14px;color:var(--tcf-muted)}
+.tcf .tcf-region a{color:var(--tcf-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.tcf .tcf-region a{display:inline-flex;align-items:center;min-height:44px}}
+
 /* Finland theme: ice background, Finnish blue accent, Quicksand (matches finland.css). Site has no dark mode. */
 .tcf{--tcf-accent:#003580;--tcf-accent-ink:#003580;--tcf-on-accent:#fff;--tcf-bg:linear-gradient(180deg,#f3f7fc,#e6eef8);--tcf-glow:rgba(29,95,193,.09);--tcf-card:#fff;--tcf-ink:#0b1b2e;--tcf-muted:#4f5f73;--tcf-line:#d3deeb;--tcf-chip-line:#dbe4ef;--tcf-shadow:rgba(6,22,49,.35);--tcf-font:"Quicksand",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--tcf-head-font:"Quicksand",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border-top:1px solid #dbe4ef}
 .tcf .credits summary{color:var(--tcf-muted)}
 .tcf .credits a{color:var(--tcf-ink)}
+
+/* ---- Phones: countries first (December 2026). Night blue; the 14 countries in two
+   columns, then this page's office with WhatsApp, Call and Email, then the small print. ---- */
+@media (max-width:699px){
+  .tcf{--tcf-ink:#fff;--tcf-muted:#c3d2e8;--tcf-line:rgba(255,255,255,.15);--tcf-accent-ink:#fff;background:radial-gradient(420px 260px at 100% 0,rgba(47,227,180,.13),transparent 70%),#061631}
+  .tcf .tcf-wrap{padding:0 16px}
+  .tcf .tcf-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 0;padding:10px 10px 10px 14px;border:1px solid rgba(143,184,255,.24);border-radius:18px;background:#0f2a57}
+  .tcf .tcf-cta h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tcf .tcf-cta p{margin:0;font-size:15.5px;line-height:1.25;font-weight:700;color:#fff}
+  .tcf .tcf-more{display:none}
+  .tcf .tcf-btn{flex:none;width:auto;min-height:48px;padding:0 16px;border-radius:14px;background:#7a0f14;font-size:15px;box-shadow:none}
+  .tcf .tcf-btn span{display:none}
+  .tcf .tcf-cols{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:16px 0 12px}
+  .tcf .tcf-brand,.tcf .tcf-h--desk,.tcf .tcf-contact li.tcf-li-web,.tcf .tcf-note{display:none}
+  .tcf .tcf-cols>nav{order:3}
+  .tcf .tcf-h{padding:0;margin:0 0 4px!important;border:0;font-size:18px;letter-spacing:-.01em;text-transform:none}
+  .tcf .tcf-h .tcf-hi{display:none}
+  .tcf .tcf-dest{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+  .tcf .tcf-dest>*{gap:11px;min-height:44px;padding:0 2px;border:0;border-bottom:1px solid var(--tcf-line);border-radius:0;background:none;box-shadow:none;font-size:15.5px;font-weight:600;overflow:visible}
+  .tcf .tcf-dest>.on{background:none;color:#7ff0d2;font-weight:700}
+  .tcf .tcf-dest img{width:24px;height:24px}
+  .tcf .tcf-contact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+  .tcf .tcf-contact li:not(.tcf-note,.tcf-li-web,.tcf-li-office){position:relative;justify-content:center;gap:8px;min-height:46px;margin:0;padding:4px 6px;border:1px solid rgba(143,184,255,.24);border-radius:14px;background:#0f2a57;box-shadow:none}
+  .tcf .tcf-contact .tcf-ic{width:20px;height:20px;background:none;color:#8fb8ff}
+  .tcf .tcf-contact .tcf-ic.wa{color:#4be08a}
+  .tcf .tcf-contact .tcf-ic svg{width:18px;height:18px}
+  .tcf .tcf-contact small{font-size:14.5px;font-weight:700;letter-spacing:0;text-transform:none;color:#fff}
+  .tcf .tcf-contact a{position:absolute;inset:0;overflow:hidden;color:transparent;font-size:12px}
+  .tcf .tcf-contact li.tcf-li-office{display:flex;grid-column:1/-1;order:-1;margin:0;box-shadow:none;justify-content:flex-start;min-height:0;padding:0;border:0;background:none}
+  .tcf .tcf-li-office .tcf-ic{display:none}
+  .tcf .tcf-li-office .tcf-tx{gap:2px}
+  .tcf .tcf-li-office small{font-size:15.5px}
+  .tcf .tcf-li-office .tcf-tx>span{font-size:14.5px;font-weight:500;line-height:1.45;color:var(--tcf-muted)}
+  .tcf .tcf-region{margin-top:6px!important;font-size:15px}
+  .tcf .tcf-nav{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--tcf-line)}
+  .tcf .tcf-nav li{border:0}
+  .tcf .tcf-nav li:nth-child(1),.tcf .tcf-nav li:nth-child(2),.tcf .tcf-nav li:nth-child(5),.tcf .tcf-nav li:nth-child(7){display:none}
+  .tcf .tcf-nav a{min-height:46px;padding:0;font-size:15px;font-weight:600}
+  .tcf .tcf-nav a .tcf-hi,.tcf .tcf-nav a::after{display:none}
+  .tcf .tcf-bottom{gap:4px;padding:10px 0 22px;font-size:13px}
+  .tcf .tcf-bottom .row{gap:0}
+  .tcf .tcf-legal{display:flex;gap:20px}
+  .tcf .tcf-legal a{display:inline-flex;align-items:center;min-height:40px;margin:0}
+  .tcf .credits summary{min-height:36px;display:flex;align-items:center}
+  .tcf .tcf-bottom p{font-size:13px;line-height:1.45}
+}
+/* The chat button (and the directory's shortlist bar) float over the page's end, so the small print clears them. */
+@media (max-width:767px){.tcf{padding-bottom:78px}}
+@media (max-width:429px){.tcf .tcf-contact li:not(.tcf-note,.tcf-li-web,.tcf-li-office){gap:5px;padding:4px}.tcf .tcf-contact small{font-size:13.5px}.tcf .tcf-contact .tcf-li-office small{font-size:15.5px}}
+@media (max-width:339px){.tcf .tcf-contact li:not(.tcf-li-office) .tcf-ic{display:none}.tcf .tcf-nav a{font-size:14px}}

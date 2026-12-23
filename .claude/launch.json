@@ -4,7 +4,11 @@
     {
       "name": "finland",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8010", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "serve.py",
+        "8010",
+        "--no-open"
+      ],
       "port": 8010
     }
   ]

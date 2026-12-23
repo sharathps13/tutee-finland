@@ -152,6 +152,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* =============================================================== HEADER */
 .progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 70; transform-origin: 0 50%; transform: scaleX(0);
   background: linear-gradient(90deg, var(--fi-blue), var(--aurora)); }
+/* Tied to scrolling by the browser itself where it can. Setting it from a script
+   (finland.js, everywhere else) makes every scroll frame rebuild all layers. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .progress { animation: progress linear both; animation-timeline: scroll(root); }
+    @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  }
+}
 .header {
   position: fixed; inset: 0 0 auto 0; z-index: 60; height: var(--header-h);
   display: flex; align-items: center;
@@ -200,6 +208,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .drawer__links { display: grid; gap: 4px; margin-bottom: 18px; }
 .drawer__links a, .drawer__links button { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 14px 14px; border-radius: 12px; font-weight: 700; font-size: 16px; background: var(--ice); }
 .drawer__links a:active, .drawer__links button:active { background: var(--ice-2); }
+.drawer__region { margin: 14px 0 0; text-align: center; font-size: 14.5px; color: var(--muted); }
+.drawer__region a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--fi-blue); text-decoration: underline; text-underline-offset: 3px; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--ice); color: var(--ink); }
 
 /* ================================================================= HERO */
@@ -3303,38 +3313,67 @@ a.ft__chip { transition: color .2s, border-color .2s; }
    they come near the viewport (content-visibility: auto). Each keeps an
    estimated height until it has rendered once; after that the browser
    remembers its real height ("auto"), so the scrollbar stays steady.
-   Not used on the hero or the seasons stage (sticky pins), on #why (3D
-   scene right under the hero) or on #contact (its dropdown is position:
-   fixed, which containment would break).
+   Not used on the hero (sticky pin) or on #why (3D scene right under the
+   hero, so it is always near). The contact form's dropdowns are safe: their
+   lists are attached to the page body when they open (finland.js, open()).
    ===================================================================== */
-#services, #universities, #scholarships, #relocate, #family, #testimonials, #faq, .footer {
+#life, #how, #services, #universities, #scholarships, #relocate, #family, #testimonials, #faq, #contact, .tcf {
   content-visibility: auto;
   contain-intrinsic-size: auto 780px;
 }
 /* Set by finland.js (initPreDecode) in an idle moment once a section is within
    three screens, so it is rendered ahead of time instead of mid-scroll. */
 .cv-warm { content-visibility: visible !important; }
-/* Estimates are content heights measured at 1440px and 390px wide (the
+/* Estimates are content heights measured at 1440px, 800px and 390px wide (the
    section's own padding is added on top). Close estimates keep in-page links
    landing where they should; finland.js (initAnchorSettle) corrects the rest. */
-#services { contain-intrinsic-size: auto 750px; }
-#universities { contain-intrinsic-size: auto 790px; }
-#scholarships { contain-intrinsic-size: auto 820px; }
-#relocate { contain-intrinsic-size: auto 740px; }
-#family { contain-intrinsic-size: auto 820px; }
-#testimonials { contain-intrinsic-size: auto 430px; }
-#faq { contain-intrinsic-size: auto 990px; }
-.footer { contain-intrinsic-size: auto 470px; }
-@media (max-width: 699px) {
-  #services { contain-intrinsic-size: auto 675px; }
-  #universities { contain-intrinsic-size: auto 765px; }
-  #scholarships { contain-intrinsic-size: auto 690px; }
-  #relocate { contain-intrinsic-size: auto 450px; }
-  #family { contain-intrinsic-size: auto 715px; }
-  #testimonials { contain-intrinsic-size: auto 365px; }
-  #faq { contain-intrinsic-size: auto 900px; }
-  .footer { contain-intrinsic-size: auto 955px; }
+#life { contain-intrinsic-size: auto 900px; }   /* pinned on desktop: its height is set by .ws.is-live */
+#how { contain-intrinsic-size: auto 880px; }
+#services { contain-intrinsic-size: auto 785px; }
+#universities { contain-intrinsic-size: auto 740px; }
+#scholarships { contain-intrinsic-size: auto 840px; }
+#relocate { contain-intrinsic-size: auto 790px; }
+#family { contain-intrinsic-size: auto 860px; }
+#testimonials { contain-intrinsic-size: auto 450px; }
+#faq { contain-intrinsic-size: auto 950px; }
+#contact { contain-intrinsic-size: auto 790px; }
+.tcf { contain-intrinsic-size: auto 888px; }
+@media (max-width: 899px) {
+  #life { contain-intrinsic-size: auto 1240px; }
+  #how { contain-intrinsic-size: auto 2250px; }
+  #services { contain-intrinsic-size: auto 1225px; }
+  #universities { contain-intrinsic-size: auto 1720px; }
+  #scholarships { contain-intrinsic-size: auto 1215px; }
+  #relocate { contain-intrinsic-size: auto 535px; }
+  #family { contain-intrinsic-size: auto 1290px; }
+  #testimonials { contain-intrinsic-size: auto 433px; }
+  #faq { contain-intrinsic-size: auto 1360px; }
+  #contact { contain-intrinsic-size: auto 1350px; }
+  .tcf { contain-intrinsic-size: auto 1221px; }
 }
+@media (max-width: 699px) {
+  #life { contain-intrinsic-size: auto 865px; }
+  #how { contain-intrinsic-size: auto 608px; }
+  #services { contain-intrinsic-size: auto 764px; }
+  #universities { contain-intrinsic-size: auto 996px; }
+  #scholarships { contain-intrinsic-size: auto 681px; }
+  #relocate { contain-intrinsic-size: auto 486px; }
+  #family { contain-intrinsic-size: auto 1314px; }
+  #testimonials { contain-intrinsic-size: auto 496px; }
+  #faq { contain-intrinsic-size: auto 1036px; }
+  #contact { contain-intrinsic-size: auto 937px; }
+  .tcf { contain-intrinsic-size: auto 995px; }
+}
+/* Left out until the first screen is painted (early.js): the closed menu and
+   chat, and parts below the first screen. The cube section comes back in three
+   steps, a frame apart. */
+.is-early .drawer, .is-early .chat, .is-early .rails, .is-early #why, .is-early #faq, .is-early #contact,
+.is-early-steps .rx__steps, .is-early-cube .rx__cube { display: none; }
+/* Their height is kept free meanwhile, or photos further down would count as
+   near the screen and start to load. */
+.is-early #home { margin-bottom: 1000px; }
+/* The headline ticker's text, while it is far from the screen. */
+.newsbar__view { content-visibility: auto; }
 /* Looping animations pause while their section is off screen (finland.js,
    initOffscreenPause), so the compositor isn't redrawing what nobody sees.
    Only the looping elements are named, so toggling the class restyles a
@@ -3479,4 +3518,210 @@ button.newsbar__item:focus-visible { outline: 2px solid var(--aurora); outline-o
    common phones, wrapping only on the narrowest screens). */
 @media (max-width: 699px) {
   .sdk__cta { font-size: 12px; padding-inline: 10px; gap: 4px; white-space: normal; text-align: center; line-height: 1.2; }
+}
+/* Very narrow phones (320px): the footer's three figures did not wrap, which
+   made the whole page 21px too wide and pushed the menu button off the edge. */
+@media (max-width: 345px) {
+  .tcf .tcf-stats { grid-template-columns: repeat(3, minmax(0, auto)); }
+  .tcf .tcf-stats > div { padding-right: 8px; }
+  .tcf .tcf-stats > div + div { padding-left: 8px; }
+  .tcf .tcf-stats span { white-space: normal; }
+}
+
+/* ======================================================================
+   PHASE 17 · PHONES (December 2026)
+   The bars, the chosen section layouts (How it works: three stages, Student
+   stories: one large quote, Footer: countries first, in tc-footer.css) and
+   readable text in Life in Finland and Family. Rule for every section here:
+   text never sits on top of a photo, and nothing is cut at a screen edge.
+   ====================================================================== */
+.logo__orb, .logo__name, .story-pick, .story-more { display: none; }
+.fhw__more { font-style: normal; }
+
+/* ---- the two bars: one floating night-blue capsule each ---- */
+@media (max-width: 767px) {
+  .header, .header.is-scrolled { padding: 0 10px; background: none; border-color: transparent; box-shadow: none; pointer-events: none; }
+  .header .header__row { width: 100%; max-width: none; height: 54px; margin: 0; padding: 0 5px 0 8px; pointer-events: auto; border-radius: 18px;
+    border: 1px solid rgba(143,184,255,.24); background: rgba(8,24,54,.5); transition: background .3s, box-shadow .3s; }
+  .header.is-scrolled .header__row, .page-dir .header .header__row { background: linear-gradient(180deg, #0f2c5e, #081b3d); box-shadow: 0 14px 30px -16px rgba(4,16,42,.85); }
+  .header .logo { margin: 0; gap: 10px; min-height: 44px; }
+  .header .logo__plate { display: none; }
+  .logo__orb { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, #fff 0%, #f3f8fd 45%, #dde9f5 100%); box-shadow: 0 0 0 1.5px var(--aurora), 0 0 16px -4px rgba(47,227,180,.7); }
+  .logo__orb img { width: 29px; height: 29px; }
+  .logo__name { display: grid; font-size: 16.5px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; color: #fff; white-space: nowrap; }
+  .logo__name small { margin-top: 2px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: #8df0d5; }
+  .header .burger, .header.is-scrolled .burger, .page-dir .header .burger { width: 44px; height: 44px; border-radius: 13px; color: #fff; background: rgba(255,255,255,.12); border-color: transparent; }
+  .header .burger:active { background: rgba(255,255,255,.22); }
+  /* Over the opening screen the page already says "Study in Finland". */
+  body:not(.page-dir) .header:not(.is-scrolled) .logo__name small { display: none; }
+  /* The reading progress runs along the capsule's lower edge. */
+  .progress { inset: 60px 28px auto; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #8fb8ff, var(--aurora)); }
+  /* The directory scrolls lists right behind the bar, so it gets a plain backing. */
+  .page-dir .header.is-scrolled { background: #f3f7fc; }
+
+  .mbar { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); align-items: center; gap: 4px; padding: 6px; border: 1px solid rgba(143,184,255,.24); border-radius: 22px;
+    background: linear-gradient(180deg, #0f2c5e, #081b3d); box-shadow: 0 18px 36px -14px rgba(4,16,42,.8); transform: translateY(calc(100% + 30px)); }
+  .mbar .btn-primary { flex: 1; min-width: 0; min-height: 50px; padding-inline: 10px; border-radius: 16px; font-size: 15.5px; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  .mbar__item { flex: 0 0 74px; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 16px; font-size: 12.5px; line-height: 1.15; font-weight: 700; color: #eaf1fb; }
+  .mbar__item:active { background: rgba(255,255,255,.12); }
+  .mbar__item:focus-visible { outline: 2px solid var(--aurora); outline-offset: -2px; }
+  .mbar__ico { display: grid; place-items: center; width: 26px; height: 26px; }
+  .mbar__ico img { width: 26px; height: 26px; object-fit: contain; padding: 2px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px var(--aurora); }
+  .mbar__item--wa .ico { width: 24px; height: 24px; color: #4be08a; }
+  body.mbar-on .fab-stack { transform: translateY(-80px); }
+}
+
+@media (max-width: 699px) {
+  /* ---- How it works: three stages ---- */
+  #how .fhw__top { margin: 0 0 14px; text-align: left; }
+  #how .fhw__top .eyebrow { justify-content: flex-start; }
+  #how .fhw__top .h2 { margin: 8px 0 6px; }
+  #how .fhw__top .lead { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  .fhw__tabs { gap: 0; padding: 4px; border-radius: 14px; }
+  .fhw__tab { min-height: 44px; padding: 4px 6px; border-radius: 11px; background: none; box-shadow: none; font-size: 15.5px; color: var(--ink-2); }
+  .fhw__tab:hover { background: none; }
+  .fhw__tab.is-on, .fhw__tab.is-on:hover { background: #fff; color: var(--fi-blue); box-shadow: 0 1px 6px rgba(6,22,49,.2); }
+  .fhw__tab span, .fhw__more { display: none; }
+  .fhw__panel { padding: 18px 0 0; }
+  .js .fhw__panel.is-on { min-height: 312px; }
+  .fhw__steps { gap: 18px; }
+  .fhw__step { position: relative; display: block; padding-left: 44px; }
+  .fhw__art, .fhw__ms { display: none; }
+  .fhw__h { display: block; margin: 0 0 3px; padding-top: 4px; font-size: 17px; line-height: 1.3; }
+  .fhw__n { position: absolute; left: 0; top: 0; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--fi-blue); color: #fff; font-size: 14px; letter-spacing: 0; }
+  .fhw__p { margin: 0; font-size: 15px; line-height: 1.5; }
+  .fhw__panel--one .fhw__step { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .fhw__panel--one .fhw__art { display: block; width: calc(100% + 44px); margin: 14px 0 0 -44px; aspect-ratio: 2.2; }
+  .fhw__next { display: flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: 15px; }
+  .fhw__cta { margin-top: 16px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .fhw__cta-h, .fhw__cta-p { display: none; }
+  .fhw__cta .btn { width: 100%; }
+
+  /* ---- Student stories: one large quote ---- */
+  #testimonials { background: radial-gradient(120% 70% at 100% 0, rgba(47,227,180,.16), transparent 60%), radial-gradient(100% 60% at 0 100%, rgba(29,95,193,.38), transparent 65%), var(--night); }
+  #testimonials .section-head { justify-items: start; margin-bottom: 14px; text-align: left; }
+  #testimonials .eyebrow { justify-content: flex-start; color: var(--aurora); }
+  #testimonials .eyebrow::before { background: var(--aurora); }
+  #testimonials .h2 { color: #fff; }
+  #testimonials .lead { margin: 0; font-size: 14.5px; line-height: 1.5; color: #cfdcf0; }
+  .story-inline { display: none; }
+  .wall.has-pick { overflow: visible; padding-inline: var(--gutter); -webkit-mask-image: none; mask-image: none; }
+  .has-pick .wall__row { overflow: visible; }
+  .js .has-pick .wall__track { display: grid; align-items: center; width: auto; padding: 0; animation: none; }
+  .has-pick .quote[aria-hidden="true"] { display: none; }
+  .has-pick .quote { grid-area: 1 / 1; width: auto; margin: 0; padding: 0; gap: 16px; border: 0; background: none; box-shadow: none; opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s .3s; }
+  .has-pick .quote:hover { transform: none; box-shadow: none; }
+  .has-pick .quote.is-on { opacity: 1; visibility: visible; transition: opacity .35s var(--ease); }
+  .has-pick .quote__mark, .has-pick .quote__av { display: none; }
+  .has-pick .quote blockquote { padding: 0; font-size: 20px; line-height: 1.45; font-weight: 600; color: #fff; text-wrap: pretty; }
+  .has-pick .quote__who b { font-size: 17px; color: var(--aurora); }
+  .has-pick .quote__who b + span { font-size: 14.5px; color: #cfdcf0; }
+  .story-pick { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 18px calc(var(--gutter) - 3px) 0; }
+  .story-pick button { height: 44px; padding: 2px; border-radius: 50%; font-size: 13px; font-weight: 700; color: #fff; }
+  .story-pick button::before { content: none; }
+  .story-pick button { background: radial-gradient(circle closest-side, rgba(255,255,255,.16) 90%, transparent 92%); }
+  .story-pick button[aria-pressed="true"] { color: var(--night); background: radial-gradient(circle closest-side, var(--aurora) 90%, transparent 92%); }
+  .story-pick button:focus-visible { outline: 2px solid var(--aurora); outline-offset: 0; }
+  .story-more { display: block; margin: 8px 0 0; text-align: center; }
+  .story-more a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+  /* ---- Life in Finland: photo on top, words on solid night blue below ---- */
+  #life .ws__grid { grid-template-areas: "eye" "title" "lead" "tabs" "photo" "text"; gap: 12px; }
+  #life .ws__title { font-size: 1.5rem !important; line-height: 1.18; }
+  #life .ws__lead { font-size: 15px; line-height: 1.5; color: #d5e1f2; }
+  #life .ws__tab { justify-content: center; align-items: center; min-height: 52px; padding: 6px 2px; font-size: 14px; color: #d5e1f2; }
+  #life .ws__tab.is-on { color: #fff; background: rgba(143,184,255,.2); }
+  #life .ws__window { grid-area: photo; height: 172px; }
+  #life .ws__tilt { border-radius: 20px 20px 0 0; box-shadow: none; }
+  #life .ws__fig::after { background: linear-gradient(180deg, rgba(4,16,42,0) 35%, rgba(4,16,42,.82)); }
+  #life .ws__fig figcaption { top: auto; bottom: 14px; left: 16px; right: 16px; gap: 6px; }
+  #life .ws__word { font-size: 1.7rem; line-height: 1; }
+  #life .ws__place { font-size: 13.5px; color: #fff; }
+  #life .ws__panels { grid-area: text; margin-top: -12px; padding: 16px 16px 20px; border-radius: 0 0 20px 20px; background: #102b58; pointer-events: auto; touch-action: pan-y; }
+  #life .ws__panel { align-content: start; gap: 10px; }
+  #life .ws__stat { flex-wrap: nowrap; align-items: center; gap: 12px; }
+  #life .ws__stat b { flex: none; font-size: 2.3rem; }
+  #life .ws__stat > span { max-width: none; font-size: 15px; color: #fff; }
+  #life .ws__h { font-size: 1.22rem; line-height: 1.25; }
+  #life .ws__p { font-size: 15.5px; line-height: 1.55; color: #e6eefa; }
+  #life .ws__facts { gap: 7px; }
+  #life .ws__facts li { font-size: 15px; line-height: 1.4; color: #fff; }
+
+  /* ---- Family: photo on top, dark words on white, all three steps open ---- */
+  #family .section-head .lead { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  #family .fv { display: block; border-radius: 22px; background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: 0 18px 36px -26px rgba(6,22,49,.5); }
+  #family .fv__media { position: relative; inset: auto; z-index: 0; height: 172px; }
+  #family .fv__shade { display: none; }
+  #family .fv__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px 16px 18px; }
+  #family .fv__tabs { display: flex; justify-self: stretch; gap: 0; padding: 4px; border: 0; border-radius: 14px; background: var(--ice-2); overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #family .fv__tab { flex: 1 1 auto; justify-content: center; gap: 6px; min-height: 44px; padding: 6px; font-size: 15px; color: var(--ink-2); }
+  #family .fv__tab .ico { width: 17px; height: 17px; color: var(--fi-blue-2); }
+  #family .fv__tab.is-on { color: var(--fi-blue); }
+  #family .fv__tabbar { left: 12px; right: 12px; bottom: 4px; }
+  #family .fv__pill { top: 4px; bottom: 4px; border-radius: 11px; box-shadow: 0 1px 6px rgba(6,22,49,.2); }
+  #family .fv__pane { gap: 8px; max-width: none; }
+  #family .fv__kicker { font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--fi-blue-2); }
+  #family .fv__title { max-width: none; font-size: 1.4rem; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); }
+  #family .fv__text { max-width: none; font-size: 15.5px; line-height: 1.55; color: var(--ink-2); }
+  #family .fv__tiles.m-swipe { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 4px 0 0 !important; }
+  #family .fv__tiles.m-swipe li { grid-template-columns: 104px minmax(0, 1fr) !important; align-items: baseline; gap: 12px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #family .fv__tiles b { font-size: 15.5px !important; line-height: 1.35; letter-spacing: -.01em; color: var(--fi-blue); }
+  #family .fv__tiles span { font-size: 15px !important; line-height: 1.4 !important; color: var(--ink-2); }
+
+  #family .fv__steps { gap: 14px !important; margin-top: 14px; padding: 18px 16px !important; overflow: visible; border-radius: 22px; background: #fff !important; }
+  #family .fv__stepslabel { text-align: left; font-size: 17px; line-height: 1.25; letter-spacing: -.01em !important; text-transform: none; font-weight: 700; color: var(--ink); }
+  #family .fv__steps ol.m-swipe { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 16px !important; }
+  #family .fv__steps ol.m-swipe::before { content: none; }
+  #family .fv__steps ol.m-swipe li { display: grid !important; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 0; }
+  #family .fv__steps ol.m-swipe li > div { display: block !important; }
+  #family .fv__steps ol.m-swipe li:nth-child(n) > b { grid-row: 1; grid-column: 1; width: 32px !important; height: 32px !important; font-size: 14px !important; color: #fff; background: var(--fi-blue); border-color: var(--fi-blue); box-shadow: none !important; transform: none; cursor: default; }
+  #family .fv__steps ol.m-swipe li:nth-child(n) h4 { padding: 4px 0 0; margin: 0 0 2px; text-align: left; font-size: 16px !important; line-height: 1.3; color: var(--ink); cursor: default; }
+  #family .fv__steps ol.m-swipe li p { display: block; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; font-size: 15px !important; line-height: 1.5; color: var(--ink-2); animation: none; }
+  #family .fv__steps ol.m-swipe li p::before { content: none; }
+  #family .fv__steps ol.m-swipe li:not(:last-child)::after { content: "" !important; display: block; position: absolute; left: 15px; top: 38px; bottom: -10px; width: 2px; height: auto; border-radius: 2px; background: var(--ice-2); }
+  #family .fv__steps .btn { min-height: 50px !important; font-size: 15.5px !important; }
+
+  /* ---- Nothing cut at the edge: rows that ran off the screen now wrap ---- */
+  .rx__track { display: none; }   /* the giant outlined word sat under the copy and was cut on the right */
+  .sdk__chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  .sdk__chip { justify-content: center; min-height: 46px; padding: 4px 5px; border-radius: 14px; font-size: 13px; line-height: 1.2; text-align: center; }
+  .sdk__chipico { display: none; }   /* each card already shows its icon; the names need the room */
+  .sdk__deck { gap: calc(var(--gutter) * 2); }
+  .sdk__card { width: 100%; }
+  .pc__filters { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; gap: 7px; }
+  .pc__chips { display: flex; flex: 0 1 auto; flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; gap: 7px; }
+  .pc__chip { min-height: 40px; padding: 7px 13px; }
+  .pc .pc__stamps { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px !important; overflow: visible; padding: 10px 0 12px !important; margin-inline: 0; }
+  .pc .pc__stamps > li { width: auto; }
+  .pc .pc__stamp { width: 100%; }
+  .pc .pc__stamp-in { aspect-ratio: 5 / 4; border-width: 4px; }
+  .pc .pc__stamp::after { content: none; }
+  .pc .pc__stamp-in b { font-size: 17px; }
+  .pc .pc__stamp-in small { font-size: 12px; letter-spacing: -.02em; line-height: 1.1; }
+  .faq__topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  .faq__topics a { justify-content: space-between; min-height: 48px; padding: 6px 8px 6px 13px; border-radius: 14px; line-height: 1.2; }
+}
+@media (max-width: 359px) {
+  #family .fv__tab { padding-inline: 4px; }
+  #family .fv__tab .ico { display: none; }
+  .sdk__chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* ---- Family on laptops: the photo keeps to the right, so the words stand on
+   plain night blue instead of across the people in it. ---- */
+@media (min-width: 900px) {
+  #family .fv__media { left: 34%; }
+  #family .fv__shade { background: linear-gradient(90deg, #04102a 34%, rgba(4,16,42,.94) 44%, rgba(4,16,42,.42) 62%, rgba(4,16,42,.05) 84%), linear-gradient(0deg, rgba(4,16,42,.82), rgba(4,16,42,0) 46%); }
+  #family .fv__text { color: #e6eefa; }
+  #family .fv__tiles li { background: rgba(16,43,88,.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #family .fv__tiles span { font-size: 13.5px; color: #e6eefa; }
+}
+@media (min-width: 700px) {
+  #family .fv__steps p { font-size: 14px; color: var(--ink-2); }
+}
+/* Phones held sideways: the map drawing sits where the long tag line ends. */
+@media (max-width: 767px) and (max-height: 480px) { .hp__tag-x { display: none; } }
+/* Life and Family headings on phones appear sharp, without the blur-in. */
+@media (max-width: 699px) {
+  .js #life .h2 .w, .js #family .h2 .w { opacity: 1; transform: none; filter: none; transition: none; }
 }

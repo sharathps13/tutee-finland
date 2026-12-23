@@ -516,3 +516,30 @@ body.has-dock .toast { z-index: 95; }
 .us-chips button:hover { border-color: var(--fi-blue); background: var(--ice); }
 .us-chips button:focus-visible { outline: 3px solid var(--fi-blue-2); outline-offset: 2px; }
 .uc h3 mark { background: rgba(29,95,193,.16); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+/* ---- Phones (December 2026): the shortlist bar matches the page's bottom
+   bar (finland.css, Phase 17), and the city row shows whole cards only. ---- */
+@media (max-width: 767px) {
+  .slbar { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px; border: 1px solid rgba(143,184,255,.24); border-radius: 22px;
+    background: linear-gradient(180deg, #0f2c5e, #081b3d); box-shadow: 0 18px 36px -14px rgba(4,16,42,.8); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .slbar .slbar__row { padding: 0 0 0 4px; }
+  .slbar .slbar__go { min-height: 50px; border-radius: 16px; font-size: 15px; }
+}
+@media (max-width: 560px) {
+  .ux-city { width: calc((100vw - var(--gutter) * 2 - 12px) / 2); }
+}
+/* Phones: the footer runs to the end of the page behind the floating bar, and no
+   name is cut short in the bar or in a university's pop-up. */
+@media (max-width: 767px) {
+  .page-dir.has-dock { padding-bottom: 0; }
+  .page-dir .tcf { padding-bottom: 88px; }
+}
+@media (max-width: 479px) {
+  .slbar .slbar__text { display: none; }   /* the heart and its count say it; the button needs the room */
+}
+@media (max-width: 699px) {
+  .um .um__fchips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .um .um__tools2 .segment { flex-wrap: wrap; gap: 6px; overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .umc .umc__meta { flex-wrap: wrap; overflow: visible; white-space: normal; gap: 2px 8px; }
+  .umc .umc__meta span:first-child { overflow: visible; }
+}

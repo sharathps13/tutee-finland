@@ -58,12 +58,79 @@ loaded by any page.
 * **Motion** — `assets/js/reactbits.js` holds vanilla ports of React Bits
   components (Aurora WebGL2 shader, Noise, ScrollReveal, ScrollStack,
   ShinyText, DecryptedText, StarBorder, ImageTrail). React Bits is
-  MIT + Commons Clause: keep the licence header in that file and never publish
+  MIT + Commons Clause: keep the licence header in that file (and in `aurora.js`
+  and `canvas-worker.js`) and never publish
   the ports as a standalone library.
 * **Photos** — campus-city photos live at `assets/img/cities/<city>.jpg`
   (slug of the city name), seasons at `assets/img/seasons/<season>.jpg`.
   Credits are in `assets/js/photo-credits.js` and `assets/img/CREDITS-HD.md`.
   A missing photo simply shows the card's colour panel.
+* **Loading** — `assets/js/early.js` is the one script in `<head>`: it starts
+  the text font and holds back what nobody can see yet (closed menu and chat,
+  the reason cube, FAQ, contact form) until the first screen is painted.
+  `assets/js/aurora.js` draws the hero's northern lights in a worker, so it
+  never blocks scrolling (`reactbits.js` starts it, and draws on the page
+  itself where workers can't). `assets/js/canvas-worker.js` does the same for
+  the hero snow and the StarBorder light (started by `painter()` in
+  `finland.js`, so load that before `reactbits.js`). In `finland.js`, canvases start in
+  `afterPaint()` and anything that measures a section below the fold waits in
+  `onceNear()`. Keep new code to that pattern: measuring a section while the
+  page loads lays the whole section out and costs the Lighthouse score.
+* **Section heights** — sections below the hero use `content-visibility: auto`
+  with an estimated height for phone, tablet and desktop (`finland.css`,
+  Phase 15). If a section grows or shrinks a lot, update its estimate there, or
+  the scrollbar jumps a little while scrolling to it for the first time.
+
+## India and UAE pages (December 2026)
+
+| Visitor | Page |
+| --- | --- |
+| In the UAE | `/uae` (`uae.html`) |
+| In India, or anywhere else | `/` (`index.html`) |
+
+* **`index.html` is the India page.** Edit this one by hand.
+* **`uae.html` is generated.** Never edit it by hand. After every change to
+  `index.html`, run `node scripts/build-uae.mjs`; `--check` says whether it is up
+  to date. The script swaps the office, phone, currency, dial code, emirates and
+  FAQ answers, and stops if a phrase it expects has moved or if any
+  India-only wording is left over.
+* **The redirect is in `_redirects`**, not `netlify.toml`, because that file is
+  shared by every country site. Netlify picks the page from the visitor's
+  country. The "See our UAE page" and "See our India page" links set the
+  `nf_country` cookie for two hours, so a visitor can switch.
+* **Shared pages** (`universities.html`, `404.html`) use `assets/js/region.js`
+  to show the right office and WhatsApp number and to link home to the right page.
+  Tutee AI, the form and the chat links read the same file.
+* **FAQ text and its JSON-LD must match word for word** on both pages.
+* **Test it locally** with `python serve.py 8010`, then open
+  `/?mock_country=AE` or `/?mock_country=IN`.
+* **Residence permit answer** (FAQ 4 and the chat) names our Chennai and Dubai
+  offices and says the official centre may be in another city. In December 2026
+  the embassies listed VFS Global in New Delhi and in Abu Dhabi.
+* **Footer destinations** link to the 14 country sites. If a site moves, change
+  the link in `index.html` and `universities.html`, then rebuild `uae.html`.
+
+## Phone layouts (December 2026)
+
+All phone rules added in December 2026 sit in one block at the end of
+`finland.css` ("PHASE 17"), with the footer's in `tc-footer.css` and the
+directory's in `unis.css`.
+
+* **Bars.** The header and the bottom bar are two matching night-blue capsules
+  (up to 767px). The directory's shortlist bar uses the same look.
+* **How it works** shows three stages (Plan, Apply, Arrive), one at a time.
+* **Student stories** shows one large review at a time, picked from the initials
+  or by swiping (`initStories()` in `finland.js`). Nothing moves on its own.
+  Wider screens keep the moving wall.
+* **Footer** puts the 14 countries first, then this page's office with WhatsApp,
+  Call and Email.
+* **Readable text.** On phones no paragraph sits on top of a photo. Life in
+  Finland and Family show the photo first and the words on a plain panel below,
+  at 15px or more. On laptops the Family photo keeps to the right of the words.
+* **Rows wrap** instead of running off the screen edge. The exceptions are the
+  moving tickers and the service cards, which move one whole card per swipe.
+* If a section's height changes, update its `contain-intrinsic-size` estimate in
+  `finland.css` ("Phase 15").
 
 ## Build
 

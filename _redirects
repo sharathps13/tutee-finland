@@ -1,0 +1,13 @@
+# Which home page a visitor gets, by country (Netlify's own lookup). Netlify reads this file before netlify.toml, which
+# must stay identical across every country site.
+#
+#   India and the rest of the world: /      index.html
+#   United Arab Emirates (any emirate): /uae   uae.html, written by scripts/build-uae.mjs
+#
+# A visitor in India who opens the UAE page goes to the India page. Other countries can open /uae directly: search
+# engines mostly visit from the US and must be able to read it, or it would drop out of search results.
+# The "See our UAE page" / "See our India page" links set the nf_country cookie for two hours (assets/js/region.js),
+# which Netlify reads before the visitor's real country.
+/           /uae   302!   Country=ae
+/uae        /      302!   Country=in
+/uae.html   /      302!   Country=in

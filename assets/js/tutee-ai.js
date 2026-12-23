@@ -24,6 +24,14 @@
   var IS_HOME = !!document.getElementById('home');
   var HOME = IS_HOME ? '' : './';
   function sec(id) { return HOME + '#' + id; }
+  // The India page and the UAE page (region.js) each answer with their own office, number and currency.
+  var UAE = !!window.tcRegion && window.tcRegion.get() === 'ae';
+  if (!IS_HOME && window.tcRegion) HOME = window.tcRegion.home();
+  var MY = UAE
+    ? { office: 'Dubai', phone: '[+971 55 379 9068](tel:+971553799068)', wa: '[+971 55 379 9068](https://wa.me/971553799068)', money: 'AED', from: 'students in the UAE',
+        address: 'Dubai — Tutee Connect LLC FZ, Meydan Grandstand, Dubai, UAE', appointment: 'Attend an **identity appointment in the UAE**, which our **Dubai office** helps you book' }
+    : { office: 'Chennai', phone: '[+91 73583 64959](tel:+917358364959)', wa: '[+91 73583 64959](https://wa.me/917358364959)', money: 'INR', from: 'Indian students',
+        address: 'Chennai — 1st Floor, ALA Corner Complex, Virugambakkam, Chennai 600092', appointment: 'Attend an **identity appointment in India**, which our **Chennai office** helps you book' };
 
   /* ------------------------------------------------------------------ *
    * Text helpers
@@ -264,10 +272,13 @@
    * ------------------------------------------------------------------ */
   var KB = [
     { id: 'permit', t: 'Residence permit for studies', k: 'permit visa a permit enter finland migri d visa apply application biometrics mission interview insurance process how documents',
-      a: "Finland grants a **student residence permit** (often called a student visa), which can be granted for the **full length of your studies**.\n\nHow it works once you have your admission:\n- Apply online for your **student residence permit**, which we prepare with you\n- Show that you have **enough funds** for your studies and living costs\n- Hold **valid insurance**\n- Verify your identity at the nearest **Finnish embassy or consulate**\n\nThere is a waiting period while the permit is processed after that visit. The Finnish immigration authorities set the exact funds amount, insurance rules and processing times, and your counsellor confirms them for your case.",
+      a: "Finland grants a **student residence permit** (often called a student visa), which can be granted for the **full length of your studies**.\n\nHow it works once you have your admission:\n- Apply online for your **student residence permit**, which we prepare with you\n- Show that you have **enough funds** for your studies and living costs\n- Hold **valid insurance**\n- " + MY.appointment + "\n\nThere is a waiting period while the permit is processed after that visit. The Finnish immigration authorities set the exact funds amount, insurance rules and processing times, and your counsellor confirms them for your case.",
       c: ['Can I work while studying?', 'Can my family come with me?', 'What happens after I graduate?'], s: 'faq' },
     { id: 'fromuae', t: 'Applying from Dubai or the UAE', k: 'uae dubai abu dhabi sharjah emirates from uae from dubai resident apply mission embassy',
-      a: "Yes, you can apply from the UAE: the steps are the same — apply online, then verify your identity in person at a **Finnish embassy or consulate**.\n\nYour counsellor will confirm which mission serves you as a UAE resident and what you need to show. You can also talk to our **Dubai office** — Tutee Connect LLC FZ, Meydan Grandstand — on [+971 55 379 9068](tel:+971553799068).",
+      a: "Yes, you can apply from the UAE if you are a **UAE citizen or resident**; a tourist visa is not enough. Start with our **Dubai office**, which prepares your application with you. You apply online, then attend an identity appointment at the official application centre, which may be in another city.\n\nYour counsellor will confirm the centre and what you need to show. Visit or call our **Dubai office** — Tutee Connect LLC FZ, Meydan Grandstand — on [+971 55 379 9068](tel:+971553799068).",
+      c: ['How does the residence permit work?', 'Evaluate my profile'], s: 'faq' },
+    { id: 'fromindia', t: 'Applying from India', k: 'india indian new delhi chennai mumbai bengaluru hyderabad kolkata from india vfs appointment embassy where apply permit',
+      a: "Start with our **Chennai office**, which prepares your application with you. You apply online first, then attend an appointment in person to prove your identity at the official application centre, which may be in another city.\n\nYour counsellor will confirm the centre, help you book and check your documents. Call our **Chennai office** on [+91 73583 64959](tel:+917358364959).",
       c: ['How does the residence permit work?', 'Evaluate my profile'], s: 'faq' },
     { id: 'dvisa', t: 'D visa', k: 'd visa travel early fly before card arrives',
       a: "Whether you need a separate visa to travel before your permit card arrives depends on your case and the current rules, so I won't guess. Your counsellor will confirm it when we prepare your **residence permit** application.",
@@ -276,7 +287,7 @@
       a: "For the student residence permit you must have **valid insurance**. The Finnish immigration authorities set the exact insurance requirements, and your counsellor checks your policy against them before you apply.",
       c: ['How does the residence permit work?'], s: 'faq' },
     { id: 'requirements', t: 'Basic requirements to study in Finland', k: 'requirement requirements eligibility eligible need documents admission criteria qualify gpa marks transcripts passport reference motivation letter',
-      a: "Typical requirements:\n- **Bachelor's:** a high-school diploma that qualifies you for higher education in your home country\n- **Master's:** a bachelor's degree; **UAS master's** programmes also ask for **two years of relevant work experience**\n- **English:** accepted tests and minimum scores vary by university and programme\n\nDepending on the programme, admission may also include an **entrance exam**, SAT or GMAT, or an interview. Your counsellor confirms the documents each programme asks for.",
+      a: "Typical requirements:\n- **Bachelor's:** " + (UAE ? 'a completed high-school qualification (such as Grade 12, A Levels or the IB Diploma) that qualifies you for higher education in the country that awarded it' : 'a completed Class 12 (CBSE, ISC or a state board) that qualifies you for higher education in India') + "\n- **Master's:** a bachelor's degree; **UAS master's** programmes also ask for **two years of relevant work experience**\n- **English:** accepted tests and minimum scores vary by university and programme\n\nDepending on the programme, admission may also include an **entrance exam**, SAT or GMAT, or an interview. Your counsellor confirms the documents each programme asks for.",
       c: ['Which English tests are accepted?', 'How do I apply?'], s: 'faq' },
     { id: 'language', t: 'English tests and language requirements', k: 'language english ielts toefl pte duolingo cambridge c1 c2 gmat test score requirement proficiency finnish swedish',
       a: "Accepted English tests and minimum scores **vary by university and programme**.\n\n- **Commonly accepted:** IELTS, TOEFL, PTE and Cambridge qualifications\n- **Without IELTS?** Some applicants qualify through other evidence or exemptions; your counsellor confirms whether your programmes accept yours\n- Some programmes also set an **entrance exam**, SAT or GMAT, or an interview\n\nOur **Language Test** service prepares you for IELTS, TOEFL, PTE and Cambridge with mock tests and free materials.",
@@ -294,10 +305,10 @@
       a: "Scholarships in Finland come from **individual universities**, not the government:\n- There are **no governmental scholarships** for bachelor's or master's studies, and ads for \"fully funded\" government scholarships are misleading\n- **University scholarships and tuition fee waivers** are competitive and cover tuition **partially or wholly**; they do not cover living costs\n- Some universities let you apply **with your admission application**, others offer awards **after you start**, and some programmes offer an **early-bird tuition discount**\n- **Doctoral programmes** charge no tuition fee\n\nYou may still see the \"Finland Scholarship\" in older articles; the University of Turku, for example, lists it for master's students admitted in 2022–2024. Try the [funding section](" + sec('scholarships') + ") and your counsellor will confirm what each university offers now.",
       c: ['Which master’s courses offer a scholarship?', 'Tell me about education loans', 'Can I work while studying?'], s: 'scholarships' },
     { id: 'loans', t: 'Education loans', k: 'loan loans lender lenders bank collateral non collateral interest finance partner partners icici hdfc credila idfc incred auxilo avanse union axis prodigy mpower',
-      a: "Yes — we work with **partner lenders** that offer both **collateral and non-collateral** education loans, which, depending on the lender, can cover **tuition, housing and living costs**.\n\nThe lenders shown on this page: **ICICI Bank, HDFC Credila, IDFC First Bank, InCred, Auxilo, Avanse, Union Bank, Prodigy Finance, Axis Bank and MPOWER Financing**.\n\nOur **Financial AID** service compares offers and prepares your loan file with you.",
+      a: "Yes — we work with **partner lenders** that offer both **collateral and non-collateral** education loans, which, depending on the lender, can cover **tuition, housing and living costs**.\n\nThe lenders shown on this page: **ICICI Bank, HDFC Credila, IDFC First Bank, InCred, Auxilo, Avanse, Union Bank, Prodigy Finance, Axis Bank and MPOWER Financing**.\n\n" + (UAE ? 'Your Dubai counsellor checks which of them can serve you while you live in the UAE. ' : '') + "Our **Financial AID** service compares offers and prepares your loan file with you.",
       c: ['What scholarships are there?', 'How can I fund my studies?'], s: 'scholarships' },
     { id: 'costs', t: 'Tuition fees and costs', k: 'cost tuition fee fees price expensive cheap afford budget living expenses how much money euro',
-      a: "Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor's and master's programmes, so study in Finland is not free for most Indian students. We don't quote figures here; your counsellor builds a **personal budget in INR or AED** for the programmes you shortlist.\n\nYour budget covers:\n- **Tuition**, set by each university and programme (**doctoral programmes charge none**)\n- **Living costs**, which you cover yourself\n- The **application fee** that non-EU/EEA applicants pay\n- **Valid insurance**\n\nFor the residence permit you must also show **enough funds** for your studies and living costs. University scholarships, **education loans** from our partner lenders and part-time work can help.",
+      a: "Students from outside the EU/EEA usually **pay tuition** for English-taught bachelor's and master's programmes, so study in Finland is not free for most " + MY.from + ". We don't quote figures here; your counsellor builds a **personal budget in " + MY.money + "** for the programmes you shortlist.\n\nYour budget covers:\n- **Tuition**, set by each university and programme (**doctoral programmes charge none**)\n- **Living costs**, which you cover yourself\n- The **application fee** that non-EU/EEA applicants pay\n- **Valid insurance**\n\nFor the residence permit you must also show **enough funds** for your studies and living costs. University scholarships, **education loans** from our partner lenders and part-time work can help.",
       c: ['What scholarships are there?', 'Tell me about education loans', 'Evaluate my profile'], s: 'scholarships' },
     { id: 'fundplan', t: 'Funding plan builder', k: 'funding plan builder combine sources switch cover tuition relocation housing everyday living',
       a: "The [funding section](" + sec('scholarships') + ") shows the ways students fund a Finnish degree:\n- **University scholarships** → part or all of tuition\n- **Early-bird tuition discounts and later awards** → tuition, where a programme offers them\n- **Doctoral study** → no tuition fee\n- **Work while you study** → everyday living\n- **Education loans** → tuition, housing and everyday living\n\nPress **Get my funding plan** and we'll help you plan for each one.",
@@ -345,13 +356,13 @@
       a: "Finland has two kinds of higher education institution:\n- **Universities** — research-based, offering bachelor's, master's and doctoral degrees\n- **Universities of applied sciences (UAS)** — practical, working-life oriented degrees, including professional master's for people with work experience\n\nThe directory lists **13 universities and 23 universities of applied sciences** (36 in all). You can filter by type on the [universities page](./universities).",
       c: ['How many universities are there?', 'Show me the top ranked universities'], s: '' },
     { id: 'aboutus', t: 'About Tutee Connect', k: 'tutee connect who are you company about agency consultancy trust reliable success rate experience genuine',
-      a: "**Tutee Connect** gives study-abroad and immigration advice to students who want to study, work and settle overseas — one expert team from first application to your first job.\n\n- **Free profile evaluation**, with a reply within **1 working day**\n- **9 services** from career consultation to post-landing support\n- Offices in **Chennai** and **Dubai**",
+      a: "**Tutee Connect** gives study-abroad and immigration advice to students who want to study, work and settle overseas — one expert team from first application to your first job.\n\n- **Free profile evaluation**, with a reply within **1 working day**\n- **9 services** from career consultation to post-landing support\n- Offices in " + (UAE ? '**Dubai** and **Chennai**' : '**Chennai** and **Dubai**'),
       c: ['What services do you offer?', 'How can I contact you?'], s: '' },
     { id: 'destinations', t: 'Other study destinations', k: 'other countries destinations study abroad help',
       a: "Besides Finland, Tutee Connect helps students study in **Singapore, the USA, the UK, Canada, Australia, New Zealand, Ireland, Germany, France, Poland, Malaysia, the UAE and Mauritius**. Ask a counsellor about any of them.",
       c: ['How can I contact you?'], s: '' },
     { id: 'contact', t: 'Contact Tutee Connect', k: 'contact phone call number email whatsapp website office address reach talk human chennai dubai',
-      a: "You can reach us any of these ways:\n- **WhatsApp:** [+91 73583 64959](https://wa.me/917358364959)\n- **Call India:** [+91 73583 64959](tel:+917358364959)\n- **Call Dubai:** [+971 55 379 9068](tel:+971553799068)\n- **Email:** [info@tuteeconnect.com](mailto:info@tuteeconnect.com)\n- **Website:** [www.tuteeconnect.com](https://www.tuteeconnect.com/)\n- **Offices:** Chennai — 1st Floor, ALA Corner Complex, Virugambakkam · Dubai — Tutee Connect LLC FZ, Meydan Grandstand, Dubai, UAE\n\nWe reply within **one working day**.",
+      a: "You can reach us any of these ways:\n- **WhatsApp:** " + MY.wa + "\n- **Call:** " + MY.phone + "\n- **Email:** [info@tuteeconnect.com](mailto:info@tuteeconnect.com)\n- **Website:** [www.tuteeconnect.com](https://www.tuteeconnect.com/)\n- **Your office:** " + MY.address + (UAE ? "\n- **India office:** Chennai, [+91 73583 64959](tel:+917358364959)" : "\n- **UAE office:** Dubai, [+971 55 379 9068](tel:+971553799068)") + "\n\nWe reply within **one working day**.",
       c: ['Evaluate my profile'], s: 'contact' },
     { id: 'evaluation', t: 'Free profile evaluation', k: 'free evaluation evaluate consultation assessment profile route map form book appointment counsellor reply respond response how fast soon quick working day',
       a: "The **free evaluation** takes two quick steps, under a minute: tell us what you're aiming for and when you'd like to start, then where to send your route map. A counsellor replies within **one working day** with a **route map** — institutions, scholarships and your permit timeline.\n\n[Open the evaluation form](" + sec('contact') + "), or I can take your details right here.",
@@ -379,18 +390,21 @@
       c: ['Show me the top ranked universities'], s: '' }
   ];
 
-  /* Build a search index over the KB: weighted terms with IDF. */
-  var DF = {}, KBI = [];
-  KB.forEach(function (e) {
-    var w = {};
-    tokens(e.t).forEach(function (x) { w[x] = (w[x] || 0) + 3; });
-    tokens(e.k).forEach(function (x) { w[x] = (w[x] || 0) + 2; });
-    tokens(e.a.replace(/\[[^\]]*\]\([^)]*\)/g, ' ')).forEach(function (x) { w[x] = (w[x] || 0) + 0.4; });
-    Object.keys(w).forEach(function (x) { DF[x] = (DF[x] || 0) + 1; });
-    KBI.push({ e: e, w: w });
-  });
-  var NDOC = KB.length;
+  /* Build a search index over the KB: weighted terms with IDF. Built for the
+     first question rather than on every page load. */
+  var DF = {}, KBI = [], NDOC = KB.length;
+  function buildKb() {
+    KB.forEach(function (e) {
+      var w = {};
+      tokens(e.t).forEach(function (x) { w[x] = (w[x] || 0) + 3; });
+      tokens(e.k).forEach(function (x) { w[x] = (w[x] || 0) + 2; });
+      tokens(e.a.replace(/\[[^\]]*\]\([^)]*\)/g, ' ')).forEach(function (x) { w[x] = (w[x] || 0) + 0.4; });
+      Object.keys(w).forEach(function (x) { DF[x] = (DF[x] || 0) + 1; });
+      KBI.push({ e: e, w: w });
+    });
+  }
   function kbSearch(q) {
+    if (!KBI.length) buildKb();
     var qt = tokens(q), seen = {};
     qt = qt.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; });
     var scored = KBI.map(function (d) {
@@ -503,7 +517,7 @@
   function reset() { ctx = { uni: null, lastQ: '', course: null }; }
   function kbAnswer(e) { return { text: e.a, chips: e.c || [] }; }
   var FALLBACK_CHIPS = ['What scholarships are there?', 'How does the residence permit work?', 'Master’s in computer science', 'Talk to a counsellor'];
-  var WA = '[WhatsApp us](https://wa.me/917358364959)';
+  var WA = '[WhatsApp us](' + (window.tcRegion ? window.tcRegion.whatsapp() : 'https://wa.me/917358364959') + ')';
 
   /* Intakes. The page gives the autumn start and the January joint application (Study in Finland);
      it doesn't say which programmes start in other months, so those go to a counsellor. */
@@ -655,7 +669,7 @@
       // "Ask Tutee AI" on a university postcard: the overview, then fees and scholarships.
       if (uni && /^tell me about studying at .+ english programmes, tuition fees,? and scholarships/i.test(String(raw).replace(/[\u2014\u2013-]/g, ' ').replace(/\s+/g, ' '))) {
         var sum = uniSummary(uni);
-        return { text: sum.text + '\n\n**Tuition fees** depend on the programme. We don\'t quote figures here; your counsellor builds a **personal budget in INR or AED** for the programmes you shortlist.\n\n**Scholarships** come from each university, not the government. They are competitive and cover tuition **partially or wholly**, and your counsellor confirms what ' + uni.name + ' offers now.',
+        return { text: sum.text + '\n\n**Tuition fees** depend on the programme. We don\'t quote figures here; your counsellor builds a **personal budget in ' + MY.money + '** for the programmes you shortlist.\n\n**Scholarships** come from each university, not the government. They are competitive and cover tuition **partially or wholly**, and your counsellor confirms what ' + uni.name + ' offers now.',
           chips: ['What courses does ' + shortName(uni) + ' offer?', 'What scholarships are there?', 'Evaluate my profile'] };
       }
       if (money) {
@@ -713,6 +727,7 @@
       if (/\bfree\b/.test(q) && /\b(study|studying|education|tuition|universit\w*|degrees?|college\w*|masters?|bachelors?)\b/.test(q) && !/\bfree (time|evaluation|consultation|materials?)\b/.test(q)) return byId('costs');
       // "Study in Finland from Dubai" is about applying from the UAE, not about the UAE as a destination.
       if (/\b(from|in|living in|live in|resident\w*|based in)\b.*\b(uae|dubai|abu dhabi|sharjah|ajman|emirates)\b/.test(q) && !/\b(study|studying) in (the )?(uae|dubai)\b/.test(q) && !/\b(office|address|phone|number|contact)\b/.test(q)) return byId('fromuae');
+      if (/\b(from|in|living in|live in|based in)\b.*\b(india|new delhi|delhi|chennai|mumbai|bangalore|bengaluru|hyderabad|kolkata)\b/.test(q) && /\b(apply|permit|visa|appointment|embassy|vfs|biometrics?)\b/.test(q)) return byId('fromindia');
       if (/\b(other|more|different) (countr\w*|destination\w*)\b|\b(study|studying|help|go)\b.*\b(usa|america|uk|united kingdom|canada|australia|new zealand|ireland|germany|france|poland|malaysia|uae|dubai|mauritius|singapore)\b/.test(q)) return byId('destinations');
 
       // Contact details are asked in many ways; answer them directly.
@@ -794,7 +809,7 @@
       }
       // A plain field name ("nursing", "data science") is still a course search.
       if (fieldy && !miss) return courseAnswer(q, { city: city });
-      return { text: "I'm not sure about that one from what's on this site, and I'd rather not guess. A Tutee Connect counsellor can answer it properly — [WhatsApp us](https://wa.me/917358364959), or I can take your details for a call back.\n\nHere's what I can help with right away:",
+      return { text: "I'm not sure about that one from what's on this site, and I'd rather not guess. A Tutee Connect counsellor can answer it properly — " + WA + ", or I can take your details for a call back.\n\nHere's what I can help with right away:",
         chips: FALLBACK_CHIPS };
     });
   }
